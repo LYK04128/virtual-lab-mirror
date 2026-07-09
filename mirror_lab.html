@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>平面镜实验平台</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<style>
+:root{--bg:#0f172a;--panel:#111827;--line:#334155;--text:#f8fafc;--muted:#94a3b8;--accent:#38bdf8}*{box-sizing:border-box}body{margin:0;width:100vw;height:100vh;overflow:hidden;background:var(--bg);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}.app{width:100vw;height:100vh;display:grid;grid-template-columns:1fr 380px;grid-template-rows:60px 1fr;grid-template-areas:"top top" "lab side"}.topbar{grid-area:top;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#020617;border-bottom:1px solid var(--line)}.topbar h1{margin:0;font-size:18px;color:var(--accent)}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{border:1px solid var(--line);background:#1e293b;color:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer}.lab{grid-area:lab;position:relative;overflow:hidden;background:#0b1220;border-right:1px solid var(--line)}#p5-holder{width:100%;height:100%}.side{grid-area:side;display:flex;flex-direction:column;background:var(--panel);height:calc(100vh - 60px);min-height:0;overflow:hidden}.panel{flex-shrink:0;padding:14px;border-bottom:1px solid var(--line)}.panel h2{margin:0 0 8px 0;font-size:15px;color:#e0f2fe}.panel p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}.chat-placeholder{flex:1;min-height:0;padding:14px;overflow-y:auto}.msg{max-width:88%;padding:10px 12px;border-radius:12px;margin-bottom:10px;font-size:13px;line-height:1.55;background:#0b1220;border:1px solid var(--line);color:#cbd5e1}.msg-student{margin-left:auto;background:#082f49;border-color:#0c4a6e;color:#e0f2fe}.msg-tutor{margin-right:auto;background:#052e16;border-color:#166534;color:#dcfce7}.msg-system{margin-left:auto;margin-right:auto;background:#1e293b;color:#cbd5e1;font-size:12px;max-width:96%}.input-row{flex-shrink:0;display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#0b1220}.input-row input{flex:1;height:38px;border-radius:8px;border:1px solid var(--line);background:#020617;color:white;padding:0 10px;outline:none;font-family:inherit}.input-row button{width:64px;border:none;border-radius:8px;background:var(--accent);color:#00111a;font-weight:700;cursor:pointer}.input-row button:disabled{background:#334155;color:#cbd5e1;cursor:not-allowed}#dialog-log{flex:0 0 150px;min-height:0;overflow-y:auto}.log-entry{padding:7px 10px;border-bottom:1px dashed rgba(148,163,184,.18);font-size:12px;line-height:1.55;color:#cbd5e1}.log-role{color:#7dd3fc;font-weight:800;margin-right:6px}.info,.mode-hint{position:absolute;background:rgba(2,6,23,.82);border:1px solid rgba(148,163,184,.22);border-radius:12px;padding:10px 12px;color:#dbeafe;font-size:12px;line-height:1.6}.info{right:18px;top:18px;min-width:205px}.mode-hint{left:18px;bottom:18px;max-width:420px}#roadmap-panel{flex-shrink:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12px}.roadmap-item{margin:5px 0}.roadmap-current{color:#7dd3fc;font-weight:800}.roadmap-done{color:#86efac}.roadmap-future{color:#94a3b8}
+.modal-mask{
+position:fixed;
+inset:0;
+background:rgba(2,6,23,.72);
+display:none;
+align-items:center;
+justify-content:center;
+padding:24px;
+z-index:999;
+}
+
+.modal{
+width:min(1400px,96vw);
+height:min(900px,94vh);
+background:#0f172a;
+border:1px solid #334155;
+border-radius:18px;
+display:flex;
+flex-direction:column;
+overflow:hidden;
+box-shadow:0 30px 80px rgba(0,0,0,.45);
+}
+
+.modal-header{
+flex-shrink:0;
+padding:18px 22px;
+border-bottom:1px solid #334155;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.modal-body{
+flex:1;
+display:grid !important;
+grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);
+gap:20px;
+padding:20px;
+min-height:0;
+overflow:hidden;
+}
+
+.modal-left,
+.modal-right{
+min-height:0;
+height:100%;
+overflow:auto;
+}
+
+.teacher-text{
+width:100%;
+height:100%;
+min-height:100%;
+resize:none;
+padding:18px;
+line-height:1.9;
+font-size:15px;
+background:#020617;
+color:white;
+border:1px solid #334155;
+border-radius:14px;
+font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+
+.diagram{
+height:100%;
+overflow:auto;
+padding:16px;
+padding-right:10px;
+background:#020617;
+border:1px solid #334155;
+border-radius:14px;
+}
+
+.flow-node{
+background:#082f49;
+border:1px solid #0ea5e9;
+color:#e0f2fe;
+border-radius:16px;
+padding:16px;
+margin-bottom:16px;
+}
+
+.flow-arrow{
+text-align:center;
+font-size:24px;
+margin:-4px 0 14px;
+color:#38bdf8;
+}
+
+.modal-footer{
+flex-shrink:0;
+padding:16px 22px;
+border-top:1px solid #334155;
+background:#0b1220;
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:16px;
+}
+
+.modal-footer>div{
+display:flex;
+gap:10px;
+flex-shrink:0;
+}
+
+.small{
+color:#94a3b8;
+font-size:12px;
+line-height:1.6;
+}
+
+@media(max-width:900px){
+.modal-body{
+grid-template-columns:1fr;
+}
+}
+
+
+/* ===== FINAL MODAL LAYOUT FIX: force left/right teacher editor + diagram ===== */
+.modal-mask{
+position:fixed !important;
+inset:0 !important;
+background:rgba(2,6,23,.72) !important;
+display:none;
+align-items:center !important;
+justify-content:center !important;
+padding:24px !important;
+z-index:9999 !important;
+}
+
+.modal{
+width:min(1500px,96vw) !important;
+height:min(900px,94vh) !important;
+max-height:94vh !important;
+background:#0f172a !important;
+border:1px solid #334155 !important;
+border-radius:18px !important;
+display:flex !important;
+flex-direction:column !important;
+overflow:hidden !important;
+box-shadow:0 30px 80px rgba(0,0,0,.45) !important;
+}
+
+.modal-header{
+flex:0 0 auto !important;
+padding:18px 22px !important;
+border-bottom:1px solid #334155 !important;
+display:flex !important;
+justify-content:space-between !important;
+align-items:center !important;
+}
+
+.modal-body{
+flex:1 1 auto !important;
+min-height:0 !important;
+height:auto !important;
+display:grid !important;
+grid-template-columns:minmax(0,1.12fr) minmax(420px,.88fr) !important;
+gap:22px !important;
+padding:20px !important;
+overflow:hidden !important;
+}
+
+.modal-left,
+.modal-right{
+height:100% !important;
+min-height:0 !important;
+overflow:hidden !important;
+display:flex !important;
+flex-direction:column !important;
+}
+
+.modal-left .small,
+.modal-right .small{
+flex:0 0 auto !important;
+margin:0 0 12px 0 !important;
+}
+
+.teacher-text{
+flex:1 1 auto !important;
+width:100% !important;
+height:auto !important;
+min-height:0 !important;
+resize:none !important;
+padding:18px !important;
+line-height:1.9 !important;
+font-size:15px !important;
+background:#020617 !important;
+color:white !important;
+border:1px solid #334155 !important;
+border-radius:14px !important;
+font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif !important;
+overflow:auto !important;
+}
+
+.diagram{
+flex:1 1 auto !important;
+height:auto !important;
+min-height:0 !important;
+overflow:auto !important;
+padding:16px !important;
+padding-right:10px !important;
+background:#020617 !important;
+border:1px solid #334155 !important;
+border-radius:14px !important;
+}
+
+.flow-node{
+background:#082f49 !important;
+border:1px solid #0ea5e9 !important;
+color:#e0f2fe !important;
+border-radius:16px !important;
+padding:16px !important;
+margin-bottom:16px !important;
+}
+
+.flow-arrow{
+text-align:center !important;
+font-size:24px !important;
+margin:-4px 0 14px !important;
+color:#38bdf8 !important;
+}
+
+.modal-footer{
+flex:0 0 auto !important;
+padding:16px 22px !important;
+border-top:1px solid #334155 !important;
+background:#0b1220 !important;
+display:flex !important;
+justify-content:space-between !important;
+align-items:center !important;
+gap:16px !important;
+}
+
+.modal-footer>div{
+display:flex !important;
+gap:10px !important;
+flex-shrink:0 !important;
+}
+
+@media(max-width:900px){
+.modal-body{
+grid-template-columns:1fr !important;
+}
+}
+
+
+/* ===== Single-source scientific thinking route UI ===== */
+.route-summary-panel{background:#020617;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:14px}.route-summary-title{color:#e0f2fe;font-size:18px;font-weight:900;margin:0 0 12px}.route-summary-section{border-top:1px solid rgba(148,163,184,.18);padding-top:12px;margin-top:12px}.skill-chip{display:inline-block;margin:5px 6px 0 0;padding:5px 9px;border-radius:999px;background:#082f49;color:#a7f3d0;border:1px solid rgba(34,211,238,.35);font-size:12px;font-weight:800}.edit-toggle-btn{width:auto!important;margin:12px 0 0!important;background:#1e293b!important;color:#e2e8f0!important;border:1px solid #334155!important}.editor-collapsed{display:none!important}.flow-node{background:#08334a!important;border:1px solid #0ea5e9!important;color:#e0f2fe!important;border-radius:18px!important;padding:20px!important}.flow-action{font-size:28px;line-height:1.2;color:#38bdf8;font-weight:950;margin-bottom:16px}.flow-line{margin:9px 0;color:#f8fafc;line-height:1.7;font-size:14px}.flow-label-task{color:#f8fafc;font-weight:900}.flow-label-tutor{color:#86efac;font-weight:900}.flow-label-thinking{color:#d8b4fe;font-weight:900}.flow-label-condition{color:#facc15;font-weight:900}.flow-label-skill{color:#a7f3d0;font-weight:900}
+
+
+.flow-label-thinking{color:#d8b4fe;font-weight:900;}
+.flow-label-conflict{color:#fb7185;font-weight:900;}
+
+
+/* ===== Layout fix: left diagram, right summary/editor ===== */
+.modal-body{
+  grid-template-columns:minmax(480px,.95fr) minmax(520px,1.05fr) !important;
+}
+.modal-left{
+  overflow:hidden !important;
+}
+.modal-right{
+  overflow:hidden !important;
+}
+.route-summary-panel{
+  flex:0 1 auto !important;
+  max-height:42% !important;
+  overflow:auto !important;
+  margin-bottom:12px !important;
+}
+.edit-toggle-btn{
+  flex:0 0 auto !important;
+}
+.teacher-text{
+  flex:1 1 auto !important;
+  min-height:320px !important;
+  height:auto !important;
+  max-height:none !important;
+}
+.teacher-text:not(.editor-collapsed){
+  display:block !important;
+}
+.diagram{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  height:100% !important;
+}
+@media(max-width:900px){
+  .modal-body{
+    grid-template-columns:1fr !important;
+  }
+  .route-summary-panel{
+    max-height:260px !important;
+  }
+  .teacher-text{
+    min-height:300px !important;
+  }
+}
+
+
+
+
+/* ===== Current task font-only fix ===== */
+.flow-line:has(.flow-label-task){
+  font-size:20px !important;
+  line-height:1.85 !important;
+}
+.flow-label-task{
+  font-size:20px !important;
+  font-weight:950 !important;
+}
+
+
+/* ===== Skill reference button and panel ===== */
+.route-tool-row{
+  display:flex !important;
+  gap:10px !important;
+  flex-wrap:wrap !important;
+  align-items:center !important;
+  margin:12px 0 !important;
+}
+.skill-ref-btn{
+  width:auto!important;
+  margin:0!important;
+  background:#1e293b!important;
+  color:#e2e8f0!important;
+  border:1px solid #334155!important;
+}
+.skill-reference-panel{
+  flex:0 0 auto !important;
+  max-height:42% !important;
+  overflow:auto !important;
+  margin:0 0 12px 0 !important;
+  padding:14px !important;
+  border-radius:14px !important;
+  border:1px solid #334155 !important;
+  background:#020617 !important;
+  color:#cbd5e1 !important;
+}
+.skill-ref-title{
+  color:#e0f2fe !important;
+  font-size:18px !important;
+  font-weight:950 !important;
+  margin-bottom:10px !important;
+}
+.skill-ref-group{
+  border-top:1px solid rgba(148,163,184,.18) !important;
+  padding-top:10px !important;
+  margin-top:10px !important;
+}
+.skill-ref-group h4{
+  margin:0 0 8px 0 !important;
+  color:#a7f3d0 !important;
+  font-size:15px !important;
+}
+.skill-ref-group p{
+  margin:6px 0 !important;
+  line-height:1.65 !important;
+  font-size:13px !important;
+  color:#cbd5e1 !important;
+}
+
+
+/* ===== modal action row + sub modal layout ===== */
+.modal-action-row{
+  display:flex!important;
+  gap:10px!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  padding:12px 18px!important;
+  border-top:1px solid rgba(148,163,184,.18)!important;
+  border-bottom:1px solid rgba(148,163,184,.18)!important;
+  background:#0f172a!important;
+}
+.modal-action-row button{
+  width:auto!important;
+  margin:0!important;
+  white-space:nowrap!important;
+}
+.sub-modal{
+  position:fixed!important;
+  inset:0!important;
+  z-index:9999!important;
+  background:rgba(2,6,23,.72)!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:28px!important;
+}
+.sub-modal-card{
+  width:min(980px,94vw)!important;
+  max-height:88vh!important;
+  overflow:auto!important;
+  background:#020617!important;
+  border:1px solid #334155!important;
+  border-radius:18px!important;
+  box-shadow:0 30px 80px rgba(0,0,0,.45)!important;
+  padding:18px!important;
+  color:#e2e8f0!important;
+}
+.text-edit-card{
+  width:min(1100px,94vw)!important;
+  height:82vh!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+.sub-modal-header{
+  display:flex!important;
+  justify-content:space-between!important;
+  align-items:center!important;
+  gap:16px!important;
+  margin-bottom:14px!important;
+  border-bottom:1px solid rgba(148,163,184,.18)!important;
+  padding-bottom:12px!important;
+}
+.sub-modal-header h3{
+  margin:0!important;
+  font-size:22px!important;
+  color:#e0f2fe!important;
+}
+.close-sub{
+  width:auto!important;
+  background:#1e293b!important;
+  color:#e2e8f0!important;
+  border:1px solid #334155!important;
+  border-radius:10px!important;
+  padding:8px 14px!important;
+}
+.sub-modal-actions{
+  display:flex!important;
+  justify-content:flex-end!important;
+  margin-top:12px!important;
+}
+#text-edit-modal .teacher-text{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  width:100%!important;
+  font-size:17px!important;
+  line-height:1.7!important;
+}
+.modal-skill-panel{
+  display:block!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:0!important;
+  background:transparent!important;
+  border:none!important;
+}
+.visual-card{
+  width:min(1180px,96vw)!important;
+}
+.visual-reference-grid{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important;
+  gap:14px!important;
+}
+.visual-tile{
+  border:1px solid #1d4ed8!important;
+  background:#0b1220!important;
+  border-radius:16px!important;
+  padding:12px!important;
+}
+.visual-tile-title{
+  color:#38bdf8!important;
+  font-weight:900!important;
+  font-size:17px!important;
+  margin-bottom:8px!important;
+}
+.visual-svg{
+  width:100%!important;
+  height:160px!important;
+  background:#f8fafc!important;
+  border-radius:12px!important;
+  display:block!important;
+}
+.visual-caption{
+  margin-top:8px!important;
+  color:#cbd5e1!important;
+  font-size:13px!important;
+  line-height:1.55!important;
+}
+
+
+/* ===== Larger summary area fix ===== */
+.modal-body{
+  height:calc(100vh - 140px) !important;
+  min-height:720px !important;
+}
+.modal-left,
+.modal-right{
+  min-height:0 !important;
+}
+.route-summary-panel{
+  max-height:none !important;
+  height:100% !important;
+  min-height:620px !important;
+  overflow:auto !important;
+}
+.modal-right .route-summary-panel{
+  flex:1 1 auto !important;
+}
+.diagram{
+  min-height:620px !important;
+}
+@media(max-height:850px){
+  .modal-body{
+    height:calc(100vh - 110px) !important;
+    min-height:560px !important;
+  }
+  .route-summary-panel,
+  .diagram{
+    min-height:500px !important;
+  }
+}
+
+
+/* ===== Lab sidebar and modal usability fix ===== */
+#roadmap-panel{
+  flex:0 0 auto !important;
+  max-height:260px !important;
+  overflow-y:auto !important;
+  border-bottom:1px solid var(--line) !important;
+  padding:14px !important;
+}
+.chat-placeholder{
+  flex:1 1 auto !important;
+  min-height:180px !important;
+}
+.input-row{
+  flex:0 0 auto !important;
+  position:relative !important;
+  z-index:2 !important;
+  background:#111827 !important;
+}
+#dialogue-log{
+  max-height:190px !important;
+  overflow-y:auto !important;
+}
+.roadmap-item{
+  padding:8px 8px !important;
+  margin-bottom:6px !important;
+}
+.roadmap-item div{
+  display:none !important;
+}
+.roadmap-item.roadmap-current div{
+  display:block !important;
+}
+.roadmap-modal,
+.modal,
+#roadmap-modal{
+  z-index:9998 !important;
+}
+.modal-action-row button,
+.sub-modal button,
+#roadmap-modal button{
+  pointer-events:auto !important;
+}
+.sub-modal{
+  z-index:10000 !important;
+}
+
+
+
+/* ===== Bottom clipping fix: route preview / pre-reasoning modal =====
+   Fixes the problem where the last AI tutor line is hidden by the bottom action/footer area. */
+.layout > .card:nth-child(2){
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  max-height:calc(100vh - 120px)!important;
+}
+#roadmap-preview{
+  flex:1 1 auto!important;
+  min-height:260px!important;
+  max-height:calc(100vh - 370px)!important;
+  overflow-y:auto!important;
+  padding-bottom:110px!important;
+  scroll-padding-bottom:110px!important;
+  box-sizing:border-box!important;
+}
+#roadmap-preview .stage:last-child{
+  margin-bottom:36px!important;
+}
+.actions{
+  flex:0 0 auto!important;
+  position:sticky!important;
+  bottom:0!important;
+  z-index:30!important;
+  margin-top:12px!important;
+  padding:12px 0 0!important;
+  border-top:1px solid rgba(148,163,184,.18)!important;
+  background:linear-gradient(180deg,rgba(15,23,42,.82),rgba(15,23,42,1))!important;
+}
+.modal{
+  max-height:94vh!important;
+}
+.modal-body{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+}
+.modal-left,.modal-right{
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.diagram{
+  flex:1 1 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  padding-bottom:120px!important;
+  scroll-padding-bottom:120px!important;
+  box-sizing:border-box!important;
+}
+.diagram .flow-node:last-child{
+  margin-bottom:44px!important;
+}
+.route-summary-panel{
+  flex:1 1 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  padding-bottom:110px!important;
+  scroll-padding-bottom:110px!important;
+  box-sizing:border-box!important;
+}
+.modal-footer{
+  flex:0 0 auto!important;
+  position:relative!important;
+  z-index:40!important;
+}
+@media(max-height:850px){
+  .layout > .card:nth-child(2){max-height:none!important;}
+  #roadmap-preview{max-height:58vh!important;}
+  .modal-body{min-height:0!important;height:auto!important;}
+  .diagram,.route-summary-panel{min-height:0!important;}
+}
+
+</style>
+</head>
+<body>
+<div class="app"><header class="topbar"><h1>🪞 平面镜实验平台</h1><div class="top-actions"><div id="task-text">拖动物体，观察镜中像的位置变化。</div><button onclick="openRoadmapModal()">查看 / 修改路线</button></div></header><main class="lab"><div id="p5-holder"></div><div class="info"><div>物距：<span id="object-distance">--</span></div><div>像距：<span id="image-distance">--</span></div><div>高度：<span id="object-height">--</span></div></div><div class="mode-hint">学生可以拖动真实物体。AI 导师会参考科学思维训练路线，但只有学生完成当前思维任务后才推进下一步。</div></main><aside class="side"><div class="panel"><h2>AI 导师对话框</h2><p>AI 导师会参考科学思维训练路线推进对话；每一步推进需要学生完成当前思维任务。</p></div><div id="roadmap-panel"></div><div class="chat-placeholder" id="chat-list"></div><div class="input-row"><input id="student-input" placeholder="输入你的观察、想法或问题..." /><button id="send-btn" onclick="sendStudentMessage()">发送</button></div><div class="panel"><h2>师生对话记录</h2><p>记录学生回答、导师追问、路线阶段和必要的环境辅助。</p></div><div id="dialog-log"></div></aside></div>
+<div class="modal-mask" id="roadmap-modal"><div class="modal"><div class="modal-header"><h2 style="margin:0;color:#e0f2fe;">科学思维训练路线</h2><button onclick="closeRoadmapModal()">关闭</button></div><div class="modal-action-row"><button class="primary" onclick="saveRoadmap()">保存路线</button><button class="secondary" type="button" onclick="openTextEditModal()">修改文本内容</button><button class="secondary" type="button" onclick="openSkillReferenceModal()">参考所有思维技能</button><button class="secondary" type="button" onclick="openVisualReferenceModal()">查看实验示意图</button></div><div class="modal-body"><div class="modal-left"><p class="small">最终逻辑图</p><div id="diagram-view" class="diagram"></div></div><div class="modal-right"><p class="small">左侧逻辑图是 AI 导师参考的最终路线。点击下方按钮可打开与逻辑图一致的文本进行修改。</p><div id="route-summary-panel" class="route-summary-panel"></div>
+</div></div><div class="modal-footer"><span class="small" id="modal-status">修改后请点击保存。</span><div><button class="primary" onclick="saveTeacherText()">保存并更新路线图</button></div></div></div></div>
+<script>
+const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadmapTeacherText",STAGE_KEY="currentStageIndex",API_BASE="http://localhost:3000",SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialogueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectDistance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_elicitation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inquiryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构",dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowedSceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allowedSceneUpdates:["showRay"]}]}
+function normalizeRouteForLab(list){
+  return (list || []).map((s,i)=>({
+    id:s.id || `step_${i+1}`,
+    title:s.title || s.stageName || `步骤 ${i+1}`,
+    stageName:s.stageName || s.title || `步骤 ${i+1}`,
+    pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+    mechanismReference:s.mechanismReference || s.pedagogicalMove || "",
+    experimentTask:s.experimentTask || s.inquiryTask || "",
+    inquiryTask:s.inquiryTask || s.experimentTask || "",
+    tutorAction:s.tutorAction || s.starterPrompt || "",
+    starterPrompt:s.starterPrompt || s.tutorAction || "",
+    expectedStudentThinkingBehavior:s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || s.thinkingGoal || "",
+    expectedThinkingBehavior:s.expectedThinkingBehavior || s.expectedStudentThinkingBehavior || s.thinkingGoal || "",
+    thinkingGoal:s.thinkingGoal || s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || "",
+    advanceCondition:s.advanceCondition || (Array.isArray(s.completionEvidence)?s.completionEvidence.join("；"):""),
+    completionEvidence:Array.isArray(s.completionEvidence)?s.completionEvidence:(s.advanceCondition?[s.advanceCondition]:[]),
+    targetThinkingSkills:Array.isArray(s.targetThinkingSkills)?s.targetThinkingSkills:[],
+    allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+    requiredMaterials:Array.isArray(s.requiredMaterials)?s.requiredMaterials:[],
+    sourceTaskIds:Array.isArray(s.sourceTaskIds)?s.sourceTaskIds:[],
+    conflictSource:s.conflictSource || "",
+    dialogueMove:s.dialogueMove || s.pedagogicalMove || s.mechanismReference || ""
+  }));
+}
+function loadRoadmap(){
+  try{
+    const raw=localStorage.getItem(ROADMAP_KEY);
+    const parsed=raw?JSON.parse(raw):null;
+    const route=Array.isArray(parsed)&&parsed.length?parsed:defaultRoadmap();
+    return normalizeRouteForLab(route);
+  }catch{
+    return normalizeRouteForLab(defaultRoadmap());
+  }
+}
+function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").style.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacherRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async function saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teacher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(currentStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,zone.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMessage()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.objectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(lab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(imageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(imageX,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke();fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55,78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}function drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.tableY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,255);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-28)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objectY+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-lab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,lab.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-lab.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");ellipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y){push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-49,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDistance(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mirrorX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Math.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mirrorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight(2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(CENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x+8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验证物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(lab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.tableY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);line(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,imageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").textContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Math.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)} px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(lab.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.round(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.tableY-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.showSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
+async function requestOpeningTutorMessage(){try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPENING__",labState:getLabState(),dialogueHistory:[],roadmap:inquiryRoadmap,currentStageIndex:0})});const data=await response.json();if(data.ok&&data.reply){addTutorMessage(data.reply);applyBackendUpdate(data)}else addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}catch{addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}}async function sendStudentMessage(){const input=document.getElementById("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();if(!text)return;addStudentMessage(text);input.value="";btn.disabled=true;btn.textContent="等待";try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:text,labState:getLabState(),dialogueHistory,roadmap:inquiryRoadmap,currentStageIndex})});const data=await response.json();console.log("AI tutor response:",data);if(!response.ok||!data.ok){addTutorMessage(data.fallback?.reply||"我暂时连接不上导师服务。");return}addTutorMessage(data.reply);applyBackendUpdate(data);if(data.stageProgress?.evidence)addLogEntry("系统",`阶段判断：${data.stageProgress.evidence}`)}catch(e){console.error(e);addTutorMessage("我暂时连接不上后端服务。请确认后端已经运行在 http://localhost:3000。")}finally{btn.disabled=false;btn.textContent="发送"}}function applyBackendUpdate(data){
+  if(data.stageProgress){
+    if(data.stageProgress.shouldAdvance){
+      currentStageIndex=Number(data.stageProgress.nextStageIndex??currentStageIndex);
+      currentStageIndex=Math.max(0,Math.min(currentStageIndex,inquiryRoadmap.length-1));
+      persistRoadmap();
+      renderRoadmap();
+      addLogEntry("系统",`阶段推进：${data.stageProgress.evidence||"学生已完成当前阶段并形成结论。"}`);
+    }else if(data.stageProgress.evidence){
+      addLogEntry("系统",`阶段保持：${data.stageProgress.evidence}`);
+    }
+  }
+  if(data.sceneUpdate)applySceneUpdate(data.sceneUpdate)
+}function applySceneUpdate(sceneUpdate){if(!sceneUpdate||typeof sceneUpdate!=="object")return;const changes=[];if(typeof sceneUpdate.predictionMode==="boolean"){lab.predictionMode=sceneUpdate.predictionMode;changes.push(sceneUpdate.predictionMode?"进入预测提示":"退出预测提示")}if(typeof sceneUpdate.promptOverlay==="string")lab.promptOverlay=sceneUpdate.promptOverlay;if(typeof sceneUpdate.showSymmetryLine==="boolean"){lab.showSymmetryLine=sceneUpdate.showSymmetryLine;changes.push(sceneUpdate.showSymmetryLine?"显示对称辅助线":"隐藏对称辅助线")}if(typeof sceneUpdate.showDistance==="boolean"){lab.showDistance=sceneUpdate.showDistance;changes.push(sceneUpdate.showDistance?"开启距离测量":"关闭距离测量")}if(typeof sceneUpdate.showProbeObject==="boolean"){lab.showProbeObject=sceneUpdate.showProbeObject;changes.push(sceneUpdate.showProbeObject?"放置验证物体":"移除验证物体")}if(typeof sceneUpdate.showRay==="boolean"){lab.showRay=sceneUpdate.showRay;changes.push(sceneUpdate.showRay?"开启光线提示":"关闭光线提示")}if(changes.length>0)addSystemLog(`AI 辅助环境更新：${changes.join("，")}。`,{showInChat:false})}function addStudentMessage(text){dialogueHistory.push({role:"student",content:text});addChatBubble("student",text);addLogEntry("学生",text)}function addTutorMessage(text){dialogueHistory.push({role:"tutor",content:text});addChatBubble("tutor",text);addLogEntry("导师",text)}function addSystemLog(text,options={}){const{showInChat=false}=options;if(showInChat)addChatBubble("system",text);addLogEntry("系统",text);postEventLog({role:"system",content:text,labState:getLabState(),currentStageIndex})}function addChatBubble(role,text){const list=document.getElementById("chat-list");if(!list)return;const node=document.createElement("div");node.className=`msg msg-${role}`;node.textContent=text;list.appendChild(node);list.scrollTop=list.scrollHeight}function addLogEntry(role,text){const list=document.getElementById("dialog-log");if(!list)return;const node=document.createElement("div");node.className="log-entry";node.innerHTML=`<span class="log-role">${esc(role)}</span>${esc(text)}`;list.appendChild(node);list.scrollTop=list.scrollHeight}async function postEventLog(event){try{await fetch(`${API_BASE}/api/log`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,event})})}catch{}}function esc(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;")}document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("student-input");if(input)input.addEventListener("keydown",e=>{if(e.key==="Enter")sendStudentMessage()})});window.addEventListener("resize",()=>{const zone=document.querySelector(".lab");resizeCanvas(zone.clientWidth,zone.clientHeight);resetGeometry()});
+
+/* ===== Expected-thinking-behavior + conflict-source route UI patch ===== */
+function getStepExpectedBehavior(s){ return s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || s.studentThinkingBehavior || s.studentAction || s.studentCognitiveState || s.thinkingGoal || ""; }
+function getStepConflictSource(s){ return s.conflictSource || s.cognitiveConflictSource || s.conflictTrigger || "无"; }
+roadmapToLocalText=function(list){ return (list||[]).map((s)=>[
+  `动作：${getStepAction(s)}`,
+  `当前实验任务：${getStepTask(s)}`,
+  `AI导师行为：${getStepTutorAction(s)}`,
+  `期望学生思维行为：${getStepExpectedBehavior(s)}`,
+  `冲突来源：${getStepConflictSource(s)}`,
+  `推进条件：${getStepAdvanceCondition(s)}`,
+  `训练技能：${getStepSkills(s)||"未指定"}`,
+  `可用实验辅助：${getStepSupport(s)}`
+].join("\n")).join("\n\n"); }
+renderDiagram=function(){
+  const box=document.getElementById("diagram-view"); if(!box)return;
+  const list=getRouteList();
+  box.innerHTML=list.map((s,i)=>{
+    const conflict = getStepConflictSource(s);
+    const conflictHtml = conflict && conflict !== "无" ? `<div class="flow-line"><span class="flow-label-conflict">冲突来源：</span>${esc(conflict)}</div>` : "";
+    return `<div class="flow-node">
+      <div class="flow-action">动作：${esc(getStepAction(s))}</div>
+      <div class="flow-line"><span class="flow-label-task">当前实验任务：</span>${esc(getStepTask(s))}</div>
+      <div class="flow-line"><span class="flow-label-tutor">AI导师行为：</span>${esc(getStepTutorAction(s))}</div>
+      <div class="flow-line"><span class="flow-label-thinking">期望学生思维行为：</span>${esc(getStepExpectedBehavior(s))}</div>
+      ${conflictHtml}
+      <div class="flow-line"><span class="flow-label-condition">推进条件：</span>${esc(getStepAdvanceCondition(s))}</div>
+      <div class="flow-line"><span class="flow-label-skill">训练技能：</span>${esc(getStepSkills(s)||"未指定")}</div>
+    </div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`;
+  }).join("");
+}
+renderRoadmap=function(){
+  const list=getRouteList();
+  const box=document.getElementById("roadmap-preview");
+  const status=document.getElementById("roadmap-status");
+  if(box){
+    if(!list.length){box.className="empty";box.innerHTML="暂无路线图。";return}
+    box.className="";
+    if(status)status.textContent=`${list.length} 个思维训练步骤`;
+    box.innerHTML=list.map((s,i)=>`<div class="stage"><div class="num">${i+1}</div><div><h3>动作：${esc(getStepAction(s))}</h3><p><b>当前实验任务：</b>${esc(getStepTask(s))}</p><p style="color:#86efac;"><b>AI导师行为：</b>${esc(getStepTutorAction(s))}</p><p style="color:#d8b4fe;"><b>期望学生思维行为：</b>${esc(getStepExpectedBehavior(s))}</p><p style="color:#a7f3d0;"><b>训练技能：</b>${esc(getStepSkills(s)||"未指定")}</p></div></div>`).join("");
+    renderDiagram(); return;
+  }
+  const panel=document.getElementById("roadmap-panel");
+  if(panel){
+    panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">系统根据学生是否完成当前期望思维行为来推进下一步。</div>`+list.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(getStepAction(s)||getStepTitle(s,i))}</div>`}).join("");
+  }
+}
+
+</script>
+
+<script>
+window.displayMoveName = window.displayMoveName || function(move=""){
+  const map={phenomenon_elicitation:"引发现象",observation_focus:"追问解释",prediction_prompt:"引导预测",evidence_prompt:"操作验证",model_construction:"要求建模",explanation_revision:"制造冲突",mechanism_linking:"联系机制",transfer_prompt:"推动迁移"};
+  return map[move] || move || "引出思考";
+};
+window._routeList=function(){ return (typeof inquiryRoadmap !== "undefined" ? inquiryRoadmap : []) || []; };
+window._stepAction=function(s){ return window.displayMoveName(s.pedagogicalMove || s.mechanismReference || s.dialogueMove || ""); };
+renderDiagram=function(){
+  const box=document.getElementById("diagram-view"); if(!box)return;
+  const list=window._routeList();
+  box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+};
+</script>
+
+<script>
+window.displayMoveName = window.displayMoveName || function(move=""){
+  const map={phenomenon_elicitation:"引发现象",observation_focus:"追问解释",prediction_prompt:"引导预测",evidence_prompt:"操作验证",model_construction:"要求建模",explanation_revision:"制造冲突",mechanism_linking:"联系机制",transfer_prompt:"推动迁移"};
+  return map[move] || move || "引出思考";
+};
+window._routeList=function(){ return (typeof inquiryRoadmap !== "undefined" ? inquiryRoadmap : []) || []; };
+window._stepAction=function(s){ return window.displayMoveName(s.pedagogicalMove || s.mechanismReference || s.dialogueMove || ""); };
+renderDiagram=function(){
+  const box=document.getElementById("diagram-view"); if(!box)return;
+  const list=window._routeList();
+  box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+};
+</script>
+
+<script>
+/* ===== Editor dynamic size fix ===== */
+if (typeof toggleTextEditor === "function") {
+  const __oldToggleTextEditor = toggleTextEditor;
+  toggleTextEditor = function(){
+    const editor=document.getElementById("teacher-roadmap-text");
+    if(!editor)return;
+    editor.value=roadmapToLocalText(typeof roadmap !== "undefined" ? roadmap : (typeof inquiryRoadmap !== "undefined" ? inquiryRoadmap : []));
+    editor.classList.toggle("editor-collapsed");
+    if(!editor.classList.contains("editor-collapsed")){
+      editor.style.height="auto";
+      const parent=editor.parentElement;
+      const available=Math.max(320, (parent?.clientHeight || 720) - 260);
+      editor.style.minHeight=available+"px";
+      editor.style.height=available+"px";
+    }
+  };
+}
+</script>
+
+
+<script>
+/* ===== action-skill taxonomy display helper ===== */
+window.skillLevelForSkill = window.skillLevelForSkill || function(skill=""){
+  const map={
+    "精确描述与观察技能技能":"基础性思维技能",
+    "数量与空间关系运用":"基础性思维技能",
+    "问题发现与聚焦与聚焦":"基础性思维技能",
+    "模型建构":"核心专属思维技能",
+    "演绎推理":"核心专属思维技能",
+    "归纳推理":"核心专属思维技能",
+    "变量识别与控制":"核心专属思维技能",
+    "下操作性定义":"核心专属思维技能",
+    "批判性思维与模型修正":"高阶发展性思维技能",
+    "创造性思维":"高阶发展性思维技能",
+    "高阶迁移与决策":"高阶发展性思维技能"
+  };
+  return map[skill] || "";
+};
+</script>
+
+
+<script>
+function toggleSkillReference(){
+  const panel=document.getElementById("skill-reference-panel");
+  if(!panel)return;
+  panel.style.display = panel.style.display === "none" || !panel.style.display ? "block" : "none";
+}
+</script>
+
+
+<div class="sub-modal" id="text-edit-modal" style="display:none;">
+  <div class="sub-modal-card text-edit-card">
+    <div class="sub-modal-header">
+      <h3>修改路线文本</h3>
+      <button class="close-sub" onclick="closeSubModal('text-edit-modal')">关闭</button>
+    </div>
+    <textarea id="teacher-roadmap-text" class="teacher-text"></textarea>
+    <div class="sub-modal-actions">
+      <button class="primary" onclick="saveTeacherTextAndClose()">保存文本</button>
+    </div>
+  </div>
+</div>
+
+<div class="sub-modal" id="skill-reference-modal" style="display:none;">
+  <div class="sub-modal-card">
+    <div class="sub-modal-header">
+      <h3>科学思维技能参考表</h3>
+      <button class="close-sub" onclick="closeSubModal('skill-reference-modal')">关闭</button>
+    </div>
+    <div class="skill-reference-panel modal-skill-panel" id="skill-reference-panel">
+      <div class="skill-ref-group">
+        <h4>基础性思维技能</h4>
+        <p><b>精确描述与观察技能：</b>从可观察特征描述、排序和分类，识别可变与不变特征。</p>
+        <p><b>数量与空间关系运用：</b>使用测量、数量、空间关系或图表来支持观察判断。</p>
+        <p><b>问题发现与聚焦：</b>发现非直觉现象，提出真正需要解释的科学问题。</p>
+      </div>
+      <div class="skill-ref-group">
+        <h4>核心专属思维技能</h4>
+        <p><b>模型建构：</b>用语言、图画或结构表达不可见或内隐的科学关系。</p>
+        <p><b>演绎推理：</b>从假说出发，推出可检验的预测。</p>
+        <p><b>归纳推理：</b>从片段经验或数据中抽取一般规律并作因果解释。</p>
+        <p><b>变量识别与控制：</b>识别自变量、因变量和控制变量，设计公平比较。</p>
+        <p><b>下操作性定义：</b>把抽象要素转化为可观察、可检验的定义。</p>
+      </div>
+      <div class="skill-ref-group">
+        <h4>高阶发展性思维技能</h4>
+        <p><b>批判性思维与模型修正：</b>面对冲突证据时审视原假说并主动修正。</p>
+        <p><b>创造性思维：</b>在验证困难时提出非套路化的实验或解释方式。</p>
+        <p><b>高阶迁移与决策：</b>把科学解释迁移到新情境、生活决策或社会议题中。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sub-modal" id="visual-reference-modal" style="display:none;">
+  <div class="sub-modal-card visual-card">
+    <div class="sub-modal-header">
+      <h3>实验示意图参考</h3>
+      <button class="close-sub" onclick="closeSubModal('visual-reference-modal')">关闭</button>
+    </div>
+    <div id="visual-reference-grid" class="visual-reference-grid"></div>
+  </div>
+</div>
+
+
+<script>
+function closeSubModal(id){
+  const el=document.getElementById(id);
+  if(el)el.style.display="none";
+}
+function openTextEditModal(){
+  const el=document.getElementById("text-edit-modal");
+  const editor=document.getElementById("teacher-roadmap-text");
+  if(editor){
+    const list=(typeof roadmap!=="undefined"?roadmap:(typeof inquiryRoadmap!=="undefined"?inquiryRoadmap:[]))||[];
+    editor.value=typeof roadmapToLocalText==="function"?roadmapToLocalText(list):"";
+  }
+  if(el)el.style.display="flex";
+}
+function saveTeacherTextAndClose(){
+  const editor=document.getElementById("teacher-roadmap-text");
+  if(editor){
+    window.teacherText=editor.value;
+    try{localStorage.setItem("inquiryRoadmapTeacherText", editor.value);}catch(e){}
+  }
+  closeSubModal("text-edit-modal");
+}
+function openSkillReferenceModal(){
+  const el=document.getElementById("skill-reference-modal");
+  if(el)el.style.display="flex";
+}
+function openVisualReferenceModal(){
+  renderVisualReferenceGrid();
+  const el=document.getElementById("visual-reference-modal");
+  if(el)el.style.display="flex";
+}
+function mirrorVisualSvg(type){
+  if(type==="mirror_symmetry"){
+    return `<svg class="visual-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#f8fafc"/>
+      <line x1="160" y1="25" x2="160" y2="155" stroke="#0f172a" stroke-width="5"/>
+      <rect x="78" y="80" width="30" height="50" fill="#ef4444" rx="5"/>
+      <rect x="212" y="80" width="30" height="50" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3" rx="5"/>
+      <line x1="93" y1="138" x2="160" y2="138" stroke="#0284c7" stroke-width="3" marker-end="url(#a)"/>
+      <line x1="160" y1="138" x2="227" y2="138" stroke="#0284c7" stroke-width="3" marker-end="url(#a)"/>
+      <text x="96" y="157" font-size="14" fill="#0f172a">物距</text><text x="210" y="157" font-size="14" fill="#0f172a">像距</text>
+      <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/></marker></defs>
+    </svg>`;
+  }
+  if(type==="mirror_probe"){
+    return `<svg class="visual-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#f8fafc"/>
+      <line x1="170" y1="25" x2="170" y2="155" stroke="#0f172a" stroke-width="5"/>
+      <rect x="74" y="88" width="34" height="42" fill="#ef4444" rx="5"/>
+      <rect x="232" y="88" width="34" height="42" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3" rx="5"/>
+      <path d="M30 100 C70 92, 105 95, 135 104" stroke="#f59e0b" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <line x1="135" y1="104" x2="166" y2="104" stroke="#f59e0b" stroke-width="5"/>
+      <text x="185" y="105" font-size="38" fill="#ef4444">×</text>
+      <text x="50" y="158" font-size="14" fill="#0f172a">手只能碰到镜面前方</text>
+    </svg>`;
+  }
+  if(type==="mirror_ray"){
+    return `<svg class="visual-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#f8fafc"/>
+      <line x1="170" y1="20" x2="170" y2="160" stroke="#0f172a" stroke-width="5"/>
+      <circle cx="75" cy="100" r="16" fill="#ef4444"/>
+      <circle cx="265" cy="100" r="16" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3"/>
+      <path d="M75 100 L170 55 L255 100" fill="none" stroke="#dc2626" stroke-width="3"/>
+      <path d="M170 55 L265 100" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 5"/>
+      <path d="M75 100 L170 130 L255 100" fill="none" stroke="#2563eb" stroke-width="3"/>
+      <path d="M170 130 L265 100" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 5"/>
+      <text x="52" y="33" font-size="14" fill="#0f172a">反射光线的反向延长线相交形成虚像</text>
+    </svg>`;
+  }
+  if(type==="mirror_move"){
+    return `<svg class="visual-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#f8fafc"/>
+      <line x1="160" y1="25" x2="160" y2="155" stroke="#0f172a" stroke-width="5"/>
+      <rect x="65" y="90" width="24" height="36" fill="#ef4444" rx="4"/>
+      <rect x="108" y="90" width="24" height="36" fill="#ef4444" opacity=".55" rx="4"/>
+      <rect x="188" y="90" width="24" height="36" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3" rx="4"/>
+      <rect x="231" y="90" width="24" height="36" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3" opacity=".55" rx="4"/>
+      <path d="M88 75 L128 75" stroke="#0284c7" stroke-width="3" marker-end="url(#b)"/>
+      <path d="M212 75 L252 75" stroke="#0284c7" stroke-width="3" marker-end="url(#b)"/>
+      <text x="83" y="150" font-size="14" fill="#0f172a">物体移动</text><text x="203" y="150" font-size="14" fill="#0f172a">像同步变化</text>
+      <defs><marker id="b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#0284c7"/></marker></defs>
+    </svg>`;
+  }
+  return `<svg class="visual-svg" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+    <rect width="320" height="180" fill="#f8fafc"/>
+    <line x1="160" y1="25" x2="160" y2="155" stroke="#0f172a" stroke-width="5"/>
+    <rect x="78" y="82" width="32" height="48" fill="#ef4444" rx="5"/>
+    <rect x="210" y="82" width="32" height="48" fill="none" stroke="#ef4444" stroke-dasharray="6 4" stroke-width="3" rx="5"/>
+    <path d="M110 98 C140 78, 185 78, 210 98" stroke="#0284c7" stroke-width="3" fill="none" stroke-dasharray="5 4"/>
+    <text x="80" y="155" font-size="14" fill="#0f172a">物体</text><text x="207" y="155" font-size="14" fill="#0f172a">镜后虚像</text>
+  </svg>`;
+}
+function visualTypeForStep(step){
+  const text=[step.pedagogicalMove,step.title,step.experimentTask,step.tutorAction,(step.targetThinkingSkills||[]).join("、")].join(" ");
+  if(/光|反射|延长线|机制/.test(text))return "mirror_ray";
+  if(/触碰|碰不到|验证物体|冲突/.test(text))return "mirror_probe";
+  if(/距离|等距|对称|物距|像距/.test(text))return "mirror_symmetry";
+  if(/移动|改变位置|同步/.test(text))return "mirror_move";
+  return "mirror_object_image";
+}
+function renderVisualReferenceGrid(){
+  const box=document.getElementById("visual-reference-grid");
+  if(!box)return;
+  const list=(typeof roadmap!=="undefined"?roadmap:(typeof inquiryRoadmap!=="undefined"?inquiryRoadmap:[]))||[];
+  const data=list.length?list:[
+    {pedagogicalMove:"引发现象",experimentTask:"观察镜中像的位置和可见性。"},
+    {pedagogicalMove:"操作验证",experimentTask:"比较物距和像距，观察对称关系。"},
+    {pedagogicalMove:"制造冲突",experimentTask:"尝试触碰镜后的像，发现它不可触碰。"},
+    {pedagogicalMove:"追问解释",experimentTask:"用光的反射解释虚像形成。"}
+  ];
+  box.innerHTML=data.map((s,i)=>{
+    const type=visualTypeForStep(s);
+    const title=s.pedagogicalMove||s.title||`步骤 ${i+1}`;
+    const caption=s.experimentTask||s.inquiryTask||s.tutorAction||"";
+    return `<div class="visual-tile"><div class="visual-tile-title">${i+1}. ${esc(title)}</div>${mirrorVisualSvg(type)}<div class="visual-caption">${esc(caption)}</div></div>`;
+  }).join("");
+}
+</script>
+
+
+<script>
+/* ===== Lab route sync + native canvas fallback ===== */
+function getCurrentRoute(){
+  return normalizeRouteForLab(inquiryRoadmap && inquiryRoadmap.length ? inquiryRoadmap : loadRoadmap());
+}
+function getStageLabel(s,i){
+  return s.pedagogicalMove || s.mechanismReference || s.title || s.stageName || `步骤 ${i+1}`;
+}
+renderRoadmap=function(){
+  inquiryRoadmap=getCurrentRoute();
+  const panel=document.getElementById("roadmap-panel");
+  if(!panel)return;
+  panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">AI 导师会严格按照左侧生成并保存的路线推进教学。</div>`+
+    inquiryRoadmap.map((s,i)=>{
+      const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";
+      const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";
+      const task=s.inquiryTask||s.experimentTask||s.thinkingGoal||"";
+      return `<div class="roadmap-item ${cls}">${mark} ${esc(getStageLabel(s,i))}<div style="font-size:12px;color:#94a3b8;margin-top:4px;">${esc(task)}</div></div>`;
+    }).join("");
+};
+function ensureLabVisible(){
+  const holder=document.getElementById("p5-holder");
+  if(!holder)return;
+  const hasCanvas=holder.querySelector("canvas");
+  if(hasCanvas)return;
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(640,holder.clientWidth||800);
+  canvas.height=Math.max(420,holder.clientHeight||560);
+  canvas.style.width="100%";
+  canvas.style.height="100%";
+  holder.appendChild(canvas);
+  const ctx=canvas.getContext("2d");
+  drawNativeMirrorLab(ctx,canvas.width,canvas.height);
+}
+function drawNativeMirrorLab(ctx,w,h){
+  ctx.clearRect(0,0,w,h);
+  const mirrorX=w*0.56, tableY=h*0.72;
+  const objectX=mirrorX-240, imageX=mirrorX+240;
+  const objectY=tableY-110, objH=96, objW=42;
+  const imageY=objectY;
+
+  const grd=ctx.createLinearGradient(0,0,0,h);
+  grd.addColorStop(0,"#e0f2fe");
+  grd.addColorStop(.55,"#f8fafc");
+  grd.addColorStop(.56,"#d6b48c");
+  grd.addColorStop(1,"#b08968");
+  ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+
+  ctx.fillStyle="rgba(15,23,42,.08)";
+  ctx.fillRect(0,tableY,w,h-tableY);
+
+  // mirror
+  ctx.fillStyle="#dbeafe";
+  ctx.strokeStyle="#0f172a";
+  ctx.lineWidth=4;
+  ctx.fillRect(mirrorX-8,80,16,tableY-60);
+  ctx.strokeRect(mirrorX-8,80,16,tableY-60);
+  ctx.fillStyle="#38bdf8";
+  ctx.fillRect(mirrorX+7,82,3,tableY-64);
+
+  // real object
+  ctx.fillStyle="#ef4444";
+  roundRect(ctx,objectX-objW/2,objectY,objW,objH,8,true,false);
+  ctx.fillStyle="#f59e0b";
+  ctx.beginPath();ctx.ellipse(objectX,objectY-16,13,23,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fde68a";
+  ctx.beginPath();ctx.ellipse(objectX,objectY-18,5,12,0,0,Math.PI*2);ctx.fill();
+
+  // virtual image
+  ctx.save();
+  ctx.globalAlpha=.42;
+  ctx.setLineDash([9,7]);
+  ctx.strokeStyle="#ef4444";
+  ctx.lineWidth=4;
+  roundRect(ctx,imageX-objW/2,imageY,objW,objH,8,false,true);
+  ctx.beginPath();ctx.ellipse(imageX,imageY-16,13,23,0,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+
+  // distance arrows
+  ctx.strokeStyle="#0284c7";
+  ctx.lineWidth=3;
+  drawArrow(ctx,objectX,tableY+35,mirrorX-12,tableY+35);
+  drawArrow(ctx,mirrorX+12,tableY+35,imageX,tableY+35);
+  ctx.fillStyle="#0f172a";
+  ctx.font="20px Microsoft YaHei";
+  ctx.fillText("物距", (objectX+mirrorX)/2-20, tableY+62);
+  ctx.fillText("像距", (imageX+mirrorX)/2-20, tableY+62);
+
+  // route hint
+  const stage=inquiryRoadmap[currentStageIndex]||{};
+  ctx.fillStyle="rgba(2,6,23,.76)";
+  roundRect(ctx,24,24,Math.min(560,w-48),110,16,true,false);
+  ctx.fillStyle="#e0f2fe";
+  ctx.font="bold 24px Microsoft YaHei";
+  ctx.fillText("当前教学动作："+(getStageLabel(stage,currentStageIndex)||"引导观察"),46,62);
+  ctx.font="18px Microsoft YaHei";
+  wrapText(ctx,stage.inquiryTask||stage.experimentTask||"拖动物体，观察镜中像的位置变化。",46,96,Math.min(500,w-90),26);
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  if(fill)ctx.fill();if(stroke)ctx.stroke();
+}
+function drawArrow(ctx,x1,y1,x2,y2){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1),len=10;
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-len*Math.cos(a-Math.PI/6),y2-len*Math.sin(a-Math.PI/6));ctx.lineTo(x2-len*Math.cos(a+Math.PI/6),y2-len*Math.sin(a+Math.PI/6));ctx.closePath();ctx.fillStyle="#0284c7";ctx.fill();
+}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){
+  const words=String(text).split("");
+  let line="";
+  for(const ch of words){
+    const test=line+ch;
+    if(ctx.measureText(test).width>maxWidth&&line){
+      ctx.fillText(line,x,y);line=ch;y+=lineHeight;
+    }else line=test;
+  }
+  if(line)ctx.fillText(line,x,y);
+}
+window.addEventListener("DOMContentLoaded",()=>{
+  inquiryRoadmap=getCurrentRoute();
+  renderRoadmap();
+  setTimeout(ensureLabVisible,700);
+});
+</script>
+
+
+<script>
+/* ===== Lab single source route fix ===== */
+window.ROUTE_KEYS = {
+  roadmap: "inquiryRoadmap",
+  teacherText: "inquiryRoadmapTeacherText",
+  routeMeta: "routeMeta",
+  stage: "currentStageIndex"
+};
+
+function normalizeRouteForStorage(list){
+  return (list || []).map((s,i)=>({
+    id:s.id || `step_${i+1}`,
+    title:s.title || s.stageName || `步骤 ${i+1}`,
+    stageName:s.stageName || s.title || `步骤 ${i+1}`,
+    pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+    mechanismReference:s.mechanismReference || s.pedagogicalMove || "",
+    experimentTask:s.experimentTask || s.inquiryTask || "",
+    inquiryTask:s.inquiryTask || s.experimentTask || "",
+    tutorAction:s.tutorAction || s.aiTutorAction || s.starterPrompt || "",
+    starterPrompt:s.starterPrompt || s.tutorAction || s.aiTutorAction || "",
+    expectedStudentThinkingBehavior:s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+    expectedThinkingBehavior:s.expectedThinkingBehavior || s.expectedStudentThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+    thinkingGoal:s.thinkingGoal || s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || "",
+    advanceCondition:s.advanceCondition || (Array.isArray(s.completionEvidence)?s.completionEvidence.join("；"):""),
+    completionEvidence:Array.isArray(s.completionEvidence)?s.completionEvidence:(s.advanceCondition?[s.advanceCondition]:[]),
+    targetThinkingSkills:Array.isArray(s.targetThinkingSkills)?s.targetThinkingSkills:[],
+    allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+    requiredMaterials:Array.isArray(s.requiredMaterials)?s.requiredMaterials:[],
+    sourceTaskIds:Array.isArray(s.sourceTaskIds)?s.sourceTaskIds:[],
+    conflictSource:s.conflictSource || "",
+    dialogueMove:s.dialogueMove || s.pedagogicalMove || s.mechanismReference || ""
+  }));
+}
+
+function readCanonicalRoadmap(){
+  try{
+    const raw=localStorage.getItem(window.ROUTE_KEYS.roadmap);
+    const parsed=raw?JSON.parse(raw):[];
+    if(Array.isArray(parsed)&&parsed.length) return normalizeRouteForStorage(parsed);
+  }catch(e){}
+  return normalizeRouteForStorage(typeof defaultRoadmap==="function" ? defaultRoadmap() : []);
+}
+
+function forceCanonicalRoute(){
+  window.inquiryRoadmap = readCanonicalRoadmap();
+  window.currentStageIndex = Math.max(0, Math.min(Number(localStorage.getItem(window.ROUTE_KEYS.stage)||"0")||0, window.inquiryRoadmap.length-1));
+  localStorage.setItem(window.ROUTE_KEYS.stage, String(window.currentStageIndex));
+  return window.inquiryRoadmap;
+}
+
+function stageNameForDisplay(s,i){
+  return s.pedagogicalMove || s.mechanismReference || s.title || s.stageName || `步骤 ${i+1}`;
+}
+
+/* override route loader and renderer */
+loadRoadmap=function(){
+  return readCanonicalRoadmap();
+};
+
+renderRoadmap=function(){
+  forceCanonicalRoute();
+  const panel=document.getElementById("roadmap-panel");
+  if(!panel)return;
+  panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">当前实验严格使用首页保存的同一条路线。</div>`+
+    inquiryRoadmap.map((s,i)=>{
+      const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";
+      const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";
+      const task=s.experimentTask||s.inquiryTask||s.thinkingGoal||"";
+      return `<div class="roadmap-item ${cls}">${mark} ${esc(stageNameForDisplay(s,i))}<div style="font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.45;">${esc(task)}</div></div>`;
+    }).join("");
+};
+
+/* ensure tutor always receives canonical route */
+const __oldRequestOpeningTutorMessage_singleSource = typeof requestOpeningTutorMessage==="function" ? requestOpeningTutorMessage : null;
+requestOpeningTutorMessage=async function(){
+  forceCanonicalRoute();
+  try{
+    const response=await fetch(`${API_BASE}/api/tutor`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        sessionId:SESSION_ID,
+        studentMessage:"__OPENING__",
+        labState:getLabState(),
+        dialogueHistory:[],
+        roadmap:inquiryRoadmap,
+        currentStageIndex:currentStageIndex
+      })
+    });
+    const data=await response.json();
+    if(data.ok&&data.reply){
+      addTutorMessage(data.reply);
+      applyBackendUpdate(data);
+    }else{
+      const first=inquiryRoadmap[0]||{};
+      addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜子里的像，它看起来在哪里？");
+    }
+  }catch(e){
+    const first=inquiryRoadmap[0]||{};
+    addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜子里的像，它看起来在哪里？");
+  }
+};
+
+const __oldSendStudentMessage_singleSource = typeof sendStudentMessage==="function" ? sendStudentMessage : null;
+sendStudentMessage=async function(){
+  forceCanonicalRoute();
+  const input=document.getElementById("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();
+  if(!text)return;
+  addStudentMessage(text);
+  input.value="";
+  btn.disabled=true;
+  btn.textContent="思考中...";
+  try{
+    const response=await fetch(`${API_BASE}/api/tutor`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        sessionId:SESSION_ID,
+        studentMessage:text,
+        labState:getLabState(),
+        dialogueHistory,
+        roadmap:inquiryRoadmap,
+        currentStageIndex
+      })
+    });
+    const data=await response.json();
+    if(data.ok){
+      addTutorMessage(data.reply);
+      applyBackendUpdate(data);
+    }else if(data.fallback){
+      addTutorMessage(data.fallback.reply);
+      applyBackendUpdate(data.fallback);
+    }else{
+      addTutorMessage("我现在有点卡住了。你可以先说说你观察到了什么？");
+    }
+  }catch(e){
+    addTutorMessage("我暂时连不上后端。你可以先观察：物体移动时，镜中的像发生了什么变化？");
+  }finally{
+    btn.disabled=false;
+    btn.textContent="发送";
+  }
+};
+
+/* initialize with canonical route before p5 setup runs */
+forceCanonicalRoute();
+</script>
+
+
+<script>
+/* ===== Final lab route/modal/sidebar fix ===== */
+function labNormalizeRoute(list){
+  return (list || []).map((s,i)=>({
+    id:s.id || `step_${i+1}`,
+    title:s.title || s.stageName || `步骤 ${i+1}`,
+    stageName:s.stageName || s.title || `步骤 ${i+1}`,
+    pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+    mechanismReference:s.mechanismReference || s.pedagogicalMove || "",
+    experimentTask:s.experimentTask || s.inquiryTask || "",
+    inquiryTask:s.inquiryTask || s.experimentTask || "",
+    tutorAction:s.tutorAction || s.aiTutorAction || s.starterPrompt || "",
+    starterPrompt:s.starterPrompt || s.tutorAction || s.aiTutorAction || "",
+    expectedStudentThinkingBehavior:s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+    expectedThinkingBehavior:s.expectedThinkingBehavior || s.expectedStudentThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+    thinkingGoal:s.thinkingGoal || s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || "",
+    advanceCondition:s.advanceCondition || (Array.isArray(s.completionEvidence)?s.completionEvidence.join("；"):""),
+    completionEvidence:Array.isArray(s.completionEvidence)?s.completionEvidence:(s.advanceCondition?[s.advanceCondition]:[]),
+    targetThinkingSkills:Array.isArray(s.targetThinkingSkills)?s.targetThinkingSkills:[],
+    allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+    conflictSource:s.conflictSource || "",
+    dialogueMove:s.dialogueMove || s.pedagogicalMove || s.mechanismReference || ""
+  }));
+}
+function labGetSavedRoute(){
+  try{
+    const raw=localStorage.getItem("inquiryRoadmap");
+    const parsed=raw?JSON.parse(raw):[];
+    if(Array.isArray(parsed)&&parsed.length)return labNormalizeRoute(parsed);
+  }catch(e){}
+  return labNormalizeRoute(typeof defaultRoadmap==="function"?defaultRoadmap():[]);
+}
+function labSaveRoute(route){
+  const clean=labNormalizeRoute(route && route.length ? route : labGetSavedRoute());
+  window.inquiryRoadmap=clean;
+  localStorage.setItem("inquiryRoadmap",JSON.stringify(clean));
+  localStorage.setItem("inquiryRoadmapTeacherText",labRouteToText(clean));
+  localStorage.setItem("currentStageIndex",String(window.currentStageIndex||0));
+  return clean;
+}
+function labRouteToText(route){
+  return labNormalizeRoute(route).map((s,i)=>{
+    const lines=[
+      `步骤 ${i+1}：${s.pedagogicalMove || s.title}`,
+      `当前实验任务：${s.experimentTask || s.inquiryTask}`,
+      `AI导师行为：${s.tutorAction || s.starterPrompt}`,
+      `期望学生思维行为：${s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior}`,
+      `推进条件：${s.advanceCondition}`,
+      `训练技能：${(s.targetThinkingSkills||[]).join("、") || "未指定"}`,
+      `可用实验辅助：${(s.allowedSceneUpdates||[]).map(typeof supportName==="function"?supportName:(x=>x)).join("、") || "无"}`
+    ];
+    if(s.conflictSource)lines.splice(4,0,`冲突来源：${s.conflictSource}`);
+    return lines.join("\n");
+  }).join("\n\n");
+}
+function labStageLabel(s,i){
+  return s.pedagogicalMove || s.title || s.stageName || `步骤 ${i+1}`;
+}
+function labTask(s){
+  return s.experimentTask || s.inquiryTask || s.thinkingGoal || "";
+}
+
+/* override right sidebar to avoid covering chat */
+renderRoadmap=function(){
+  window.inquiryRoadmap=labGetSavedRoute();
+  window.currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem("currentStageIndex")||window.currentStageIndex||0)||0,window.inquiryRoadmap.length-1));
+  const panel=document.getElementById("roadmap-panel");
+  if(!panel)return;
+  panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div>
+  <div style="color:#94a3b8;margin-bottom:8px;font-size:12px;">当前实验使用首页保存的同一条路线。完整内容请点右上角“查看 / 修改路线”。</div>`+
+  window.inquiryRoadmap.map((s,i)=>{
+    const cls=i<window.currentStageIndex?"roadmap-done":i===window.currentStageIndex?"roadmap-current":"roadmap-future";
+    const mark=i<window.currentStageIndex?"✓":i===window.currentStageIndex?"→":"○";
+    return `<div class="roadmap-item ${cls}">${mark} ${esc(labStageLabel(s,i))}<div style="font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.45;">${esc(labTask(s))}</div></div>`;
+  }).join("");
+};
+
+/* route modal: same content as saved route */
+function labRenderRouteModalContent(){
+  const route=labGetSavedRoute();
+  const box=document.getElementById("diagram-view");
+  if(box){
+    box.innerHTML=route.map((s,i)=>`<div class="flow-node">
+      <div class="flow-action">动作：${esc(labStageLabel(s,i))}</div>
+      <div class="flow-line"><span class="flow-label-task">当前实验任务：</span>${esc(labTask(s))}</div>
+      <div class="flow-line"><span class="flow-label-tutor">AI导师行为：</span>${esc(s.tutorAction||s.starterPrompt||"")}</div>
+      <div class="flow-line"><span class="flow-label-thinking">期望学生思维行为：</span>${esc(s.expectedStudentThinkingBehavior||s.expectedThinkingBehavior||"")}</div>
+      ${s.conflictSource?`<div class="flow-line"><span class="flow-label-conflict">冲突来源：</span>${esc(s.conflictSource)}</div>`:""}
+      <div class="flow-line"><span class="flow-label-condition">推进条件：</span>${esc(s.advanceCondition||"")}</div>
+      <div class="flow-line"><span class="flow-label-skill">训练技能：</span>${esc((s.targetThinkingSkills||[]).join("、")||"未指定")}</div>
+    </div>${i<route.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+  }
+  const summary=document.getElementById("route-summary-panel");
+  const meta=JSON.parse(localStorage.getItem("routeMeta")||"{}");
+  if(summary){
+    const skills=[...new Set(route.flatMap(s=>s.targetThinkingSkills||[]))];
+    summary.innerHTML=`<div class="route-summary-title">实验标题：${esc(meta.experimentTitle||"平面镜成像实验")}</div>
+    <div class="route-summary-section"><b style="color:#e0f2fe;">路线说明</b><div class="small" style="margin-top:8px;color:#cbd5e1;font-size:13px;">${esc(meta.designRationale||"本路线来自首页生成并保存的科学思维训练路线。")}</div></div>
+    <div class="route-summary-section"><b style="color:#e0f2fe;">重点训练的科学思维技能</b><br/>${skills.map(s=>`<span class="skill-chip">${esc(s)}</span>`).join("")}</div>`;
+  }
+}
+
+openRoadmapModal=function(){
+  window.inquiryRoadmap=labGetSavedRoute();
+  labRenderRouteModalContent();
+  const modal=document.getElementById("roadmap-modal");
+  if(modal)modal.style.display="flex";
+};
+saveRoadmap=function(){
+  labSaveRoute(labGetSavedRoute());
+  renderRoadmap();
+  alert("路线已保存。AI 导师会继续按这条路线教学。");
+};
+openTextEditModal=function(){
+  const route=labGetSavedRoute();
+  const editor=document.getElementById("teacher-roadmap-text");
+  if(editor)editor.value=labRouteToText(route);
+  const el=document.getElementById("text-edit-modal");
+  if(el)el.style.display="flex";
+};
+saveTeacherTextAndClose=function(){
+  const editor=document.getElementById("teacher-roadmap-text");
+  if(editor)localStorage.setItem("inquiryRoadmapTeacherText",editor.value);
+  if(typeof closeSubModal==="function")closeSubModal("text-edit-modal");
+};
+openSkillReferenceModal=function(){
+  const el=document.getElementById("skill-reference-modal");
+  if(el)el.style.display="flex";
+};
+openVisualReferenceModal=function(){
+  if(typeof renderVisualReferenceGrid==="function")renderVisualReferenceGrid();
+  const el=document.getElementById("visual-reference-modal");
+  if(el)el.style.display="flex";
+};
+
+/* tutor requests always use saved route */
+requestOpeningTutorMessage=async function(){
+  window.inquiryRoadmap=labGetSavedRoute();
+  window.currentStageIndex=0;
+  localStorage.setItem("currentStageIndex","0");
+  renderRoadmap();
+  try{
+    const response=await fetch(`${API_BASE}/api/tutor`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPENING__",labState:getLabState(),dialogueHistory:[],roadmap:window.inquiryRoadmap,currentStageIndex:0})
+    });
+    const data=await response.json();
+    if(data.ok&&data.reply){addTutorMessage(data.reply);applyBackendUpdate(data);}
+    else{const first=window.inquiryRoadmap[0]||{};addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜子里的像。");}
+  }catch(e){
+    const first=window.inquiryRoadmap[0]||{};
+    addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜子里的像。");
+  }
+};
+sendStudentMessage=async function(){
+  window.inquiryRoadmap=labGetSavedRoute();
+  const input=document.getElementById("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();
+  if(!text)return;
+  addStudentMessage(text);input.value="";btn.disabled=true;btn.textContent="思考中...";
+  try{
+    const response=await fetch(`${API_BASE}/api/tutor`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sessionId:SESSION_ID,studentMessage:text,labState:getLabState(),dialogueHistory,roadmap:window.inquiryRoadmap,currentStageIndex:window.currentStageIndex||0})
+    });
+    const data=await response.json();
+    if(data.ok){addTutorMessage(data.reply);applyBackendUpdate(data);}
+    else if(data.fallback){addTutorMessage(data.fallback.reply);applyBackendUpdate(data.fallback);}
+    else addTutorMessage("我现在有点卡住了。你可以先说说你观察到了什么？");
+  }catch(e){addTutorMessage("我暂时连不上后端。你可以先观察：物体移动时，镜中的像发生了什么变化？");}
+  finally{btn.disabled=false;btn.textContent="发送";}
+};
+
+window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSavedRoute();renderRoadmap();});
+</script>
+
+
+<script>
+/* ===== Material-driven object rendering for AI tutor lab =====
+   The virtual lab now reads apparatus/material type from core concept strategy / routeMeta.
+   For the plane-mirror experiment, if the concept strategy contains 蜡烛/candle, the draggable object and its image are rendered as a candle.
+*/
+(function(){
+  const CONCEPT_KEY = "coreConceptExternalizationStrategy_v4_llm_generated_only";
+  const LAB_ENV_KEY = "labEnvironmentConfig";
+
+  function safeJson(raw, fallback=null){
+    try{return raw ? JSON.parse(raw) : fallback;}catch(e){return fallback;}
+  }
+
+  function getSavedConceptStrategy(){
+    const meta = safeJson(localStorage.getItem("routeMeta"), {}) || {};
+    if(meta.conceptStrategy) return meta.conceptStrategy;
+    const stored = safeJson(localStorage.getItem(CONCEPT_KEY), null);
+    return stored || null;
+  }
+
+  function collectText(value, out=[]){
+    if(!value) return out;
+    if(Array.isArray(value)){ value.forEach(v=>collectText(v,out)); return out; }
+    if(typeof value === "object"){ Object.values(value).forEach(v=>collectText(v,out)); return out; }
+    out.push(String(value));
+    return out;
+  }
+
+  function inferLabEnvironmentConfig(){
+    const saved = safeJson(localStorage.getItem(LAB_ENV_KEY), null);
+    const strategy = getSavedConceptStrategy();
+    const meta = safeJson(localStorage.getItem("routeMeta"), {}) || {};
+    const texts = [];
+    collectText(saved?.materials || [], texts);
+    collectText(saved?.materialsText || "", texts);
+    collectText(strategy?.materials || [], texts);
+    collectText(strategy?.recommendedMaterials || [], texts);
+    collectText(strategy?.apparatus || [], texts);
+    collectText(strategy?.externalizationTasks || [], texts);
+    collectText(strategy?.coreConcept || "", texts);
+    collectText(strategy?.conceptReasoning || "", texts);
+    collectText(meta?.experimentTitle || "", texts);
+    const text = texts.join(" ");
+
+    const hasCandle = /蜡烛|烛|candle/i.test(text);
+    const hasPaper = /白纸|纸屏|光屏|纸|paper|screen/i.test(text) || !!saved?.showPaper;
+    const hasRuler = /刻度尺|直尺|尺|ruler|scale/i.test(text) || !!saved?.showRuler;
+
+    // For plane-mirror image formation, a candle is the default concrete object if the strategy does not specify a better one.
+    const realObjectType = hasCandle || !saved?.realObjectType ? "candle" : saved.realObjectType;
+    const realObjectLabel = realObjectType === "candle" ? "蜡烛" : (saved?.realObjectLabel || "真实物体");
+
+    return {
+      source:"conceptStrategy_or_routeMeta",
+      conceptStrategy: strategy,
+      realObjectType,
+      realObjectLabel,
+      showPaper: hasPaper,
+      showRuler: hasRuler,
+      materialsText: text
+    };
+  }
+
+  function refreshLabEnvironmentFromConcept(){
+    const config = inferLabEnvironmentConfig();
+    window.labEnvironmentConfig = config;
+    if(typeof lab === "object" && lab){
+      lab.realObjectType = config.realObjectType;
+      lab.realObjectLabel = config.realObjectLabel;
+      lab.showPaper = config.showPaper;
+      lab.showRuler = config.showRuler;
+    }
+    const taskText = document.getElementById("task-text");
+    if(taskText && config.realObjectLabel){
+      taskText.textContent = `拖动${config.realObjectLabel}，观察镜中像的位置变化。`;
+    }
+    const hint = document.querySelector(".mode-hint");
+    if(hint && config.realObjectLabel){
+      hint.textContent = `学生可以拖动${config.realObjectLabel}。AI 导师会参考科学思维训练路线，并根据当前阶段逐步显示证据辅助工具。`;
+    }
+    return config;
+  }
+
+  function objectAlpha(alpha){
+    if(typeof alpha === "number") drawingContext.globalAlpha = alpha;
+  }
+
+  function drawCandleShape(label, options={}){
+    const {isImage=false, isProbe=false, alpha=1} = options;
+    push();
+    objectAlpha(alpha);
+    noStroke();
+    // subtle glow around flame
+    fill(isImage ? "rgba(74,222,128,0.22)" : "rgba(251,191,36,0.22)");
+    ellipse(0,-68,44,44);
+
+    // candle body
+    stroke(isProbe ? "#ca8a04" : (isImage ? "#86efac" : "#e2e8f0"));
+    strokeWeight(2);
+    fill(isProbe ? "#fde68a" : (isImage ? "rgba(187,247,208,0.65)" : "#fff7ed"));
+    rect(-15,-36,30,72,8);
+
+    // top wax ellipse
+    noStroke();
+    fill(isProbe ? "#fef3c7" : (isImage ? "rgba(220,252,231,0.75)" : "#ffedd5"));
+    ellipse(0,-36,30,9);
+
+    // wax drip
+    fill(isImage ? "rgba(187,247,208,0.55)" : "#fed7aa");
+    rect(6,-30,6,18,4);
+
+    // wick
+    stroke(isImage ? "rgba(226,232,240,0.7)" : "#1f2937");
+    strokeWeight(2);
+    line(0,-41,0,-52);
+
+    // flame
+    noStroke();
+    fill(isImage ? "rgba(74,222,128,0.72)" : "#f97316");
+    ellipse(0,-64,18,28);
+    fill(isImage ? "rgba(187,247,208,0.86)" : "#fde047");
+    ellipse(0,-62,9,17);
+
+    // base shadow
+    noStroke();
+    fill(isImage ? "rgba(187,247,208,0.25)" : "rgba(15,23,42,0.28)");
+    ellipse(0,39,42,10);
+
+    drawingContext.globalAlpha = 1;
+    fill(isImage ? "rgba(187,247,208,0.92)" : "#e2e8f0");
+    noStroke();
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text(label,0,66);
+    pop();
+  }
+
+  function drawDefaultLabObject(label, options={}){
+    const {isImage=false, isProbe=false, alpha=1} = options;
+    push();
+    objectAlpha(alpha);
+    noStroke();
+    fill(isProbe ? "#facc15" : (isImage ? "rgba(74,222,128,0.45)" : "#f87171"));
+    rect(-14,-34,28,70,11);
+    fill(isProbe ? "#fde68a" : (isImage ? "rgba(187,247,208,0.65)" : "#fecaca"));
+    ellipse(0,-49,26,30);
+    drawingContext.globalAlpha = 1;
+    fill(isImage ? "rgba(187,247,208,0.95)" : "#e2e8f0");
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text(label,0,66);
+    pop();
+  }
+
+  function drawMaterialSupports(){
+    if(!window.labEnvironmentConfig) refreshLabEnvironmentFromConcept();
+    const cfg = window.labEnvironmentConfig || {};
+    if(cfg.showPaper){
+      push();
+      const px = lab.mirrorX - 72;
+      const py = lab.tableY - 128;
+      stroke("#cbd5e1");strokeWeight(2);fill("rgba(248,250,252,0.86)");
+      rect(px,py,42,76,4);
+      noStroke();fill("#334155");textAlign(CENTER,CENTER);textSize(11);text("白纸",px+21,py+90);
+      pop();
+    }
+    if(cfg.showRuler){
+      push();
+      const y = lab.tableY + 38;
+      stroke("#fde68a");strokeWeight(3);line(lab.mirrorX-260,y,lab.mirrorX+260,y);
+      strokeWeight(1);textAlign(CENTER,CENTER);textSize(10);fill("#fde68a");
+      for(let x=lab.mirrorX-240;x<=lab.mirrorX+240;x+=40){line(x,y-7,x,y+7);}
+      noStroke();text("刻度尺",lab.mirrorX,y+20);
+      pop();
+    }
+  }
+
+  // Override p5 drawing functions that the original lab uses.
+  const oldDrawTable = typeof drawTable === "function" ? drawTable : null;
+  drawTable = function(){
+    if(oldDrawTable) oldDrawTable();
+    drawMaterialSupports();
+  };
+
+  drawObject = function(){
+    if(!window.labEnvironmentConfig) refreshLabEnvironmentFromConcept();
+    const cfg = window.labEnvironmentConfig || {};
+    push();
+    translate(lab.objectX, lab.objectY);
+    if(cfg.realObjectType === "candle") drawCandleShape(cfg.realObjectLabel || "蜡烛");
+    else drawDefaultLabObject(cfg.realObjectLabel || "真实物体");
+    pop();
+  };
+
+  drawImage = function(x,y){
+    if(!window.labEnvironmentConfig) refreshLabEnvironmentFromConcept();
+    const cfg = window.labEnvironmentConfig || {};
+    push();
+    translate(x,y);
+    scale(-1,1);
+    if(cfg.realObjectType === "candle") drawCandleShape(`${cfg.realObjectLabel || "蜡烛"}的像`, {isImage:true, alpha:0.72});
+    else drawDefaultLabObject("镜中像", {isImage:true, alpha:0.72});
+    pop();
+  };
+
+  drawProbeObject = function(x,y){
+    if(!window.labEnvironmentConfig) refreshLabEnvironmentFromConcept();
+    const cfg = window.labEnvironmentConfig || {};
+    push();
+    translate(x+8,y);
+    if(cfg.realObjectType === "candle") drawCandleShape("验证蜡烛", {isProbe:true, alpha:0.78});
+    else drawDefaultLabObject("验证物体", {isProbe:true, alpha:0.78});
+    pop();
+  };
+
+  // Enrich lab state so the backend tutor knows what object the learner is manipulating.
+  const oldGetLabState = typeof getLabState === "function" ? getLabState : null;
+  if(oldGetLabState){
+    getLabState = function(){
+      const state = oldGetLabState();
+      const cfg = window.labEnvironmentConfig || refreshLabEnvironmentFromConcept();
+      return {
+        ...state,
+        realObjectType: cfg.realObjectType,
+        realObjectLabel: cfg.realObjectLabel,
+        materialSupports: {
+          showPaper: !!cfg.showPaper,
+          showRuler: !!cfg.showRuler
+        },
+        materialsText: cfg.materialsText || ""
+      };
+    };
+  }
+
+  function tutorPayloadBase(studentMessage, history){
+    window.inquiryRoadmap = typeof labGetSavedRoute === "function" ? labGetSavedRoute() : (window.inquiryRoadmap || []);
+    const cfg = refreshLabEnvironmentFromConcept();
+    return {
+      sessionId: SESSION_ID,
+      studentMessage,
+      labState: getLabState(),
+      dialogueHistory: history || [],
+      roadmap: window.inquiryRoadmap,
+      currentStageIndex: window.currentStageIndex || 0,
+      conceptStrategy: cfg.conceptStrategy || getSavedConceptStrategy(),
+      confirmedConceptStrategy: cfg.conceptStrategy || getSavedConceptStrategy(),
+      labEnvironmentConfig: cfg,
+      routeMeta: safeJson(localStorage.getItem("routeMeta"), {}),
+      debugTutorState: true
+    };
+  }
+
+  // Final override: tutor calls now receive concept strategy + material config.
+  requestOpeningTutorMessage = async function(){
+    window.inquiryRoadmap = typeof labGetSavedRoute === "function" ? labGetSavedRoute() : (window.inquiryRoadmap || []);
+    window.currentStageIndex = 0;
+    localStorage.setItem("currentStageIndex","0");
+    if(typeof renderRoadmap === "function") renderRoadmap();
+    try{
+      const response = await fetch(`${API_BASE}/api/tutor`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(tutorPayloadBase("__OPENING__", []))
+      });
+      const data = await response.json();
+      if(data.ok && data.reply){ addTutorMessage(data.reply); applyBackendUpdate(data); }
+      else{ const first=window.inquiryRoadmap[0]||{}; addTutorMessage(first.tutorAction||first.starterPrompt||`你先观察一下${(window.labEnvironmentConfig||{}).realObjectLabel||"物体"}在镜中的像。`); }
+    }catch(e){
+      const first=window.inquiryRoadmap[0]||{};
+      addTutorMessage(first.tutorAction||first.starterPrompt||`你先观察一下${(window.labEnvironmentConfig||{}).realObjectLabel||"物体"}在镜中的像。`);
+    }
+  };
+
+  sendStudentMessage = async function(){
+    const input=document.getElementById("student-input"), btn=document.getElementById("send-btn"), text=input.value.trim();
+    if(!text) return;
+    addStudentMessage(text); input.value=""; btn.disabled=true; btn.textContent="思考中...";
+    try{
+      const response = await fetch(`${API_BASE}/api/tutor`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(tutorPayloadBase(text, dialogueHistory))
+      });
+      const data = await response.json();
+      if(data.ok){ addTutorMessage(data.reply); applyBackendUpdate(data); }
+      else if(data.fallback){ addTutorMessage(data.fallback.reply); applyBackendUpdate(data.fallback); }
+      else addTutorMessage("我现在有点卡住了。你可以先说说你观察到了什么？");
+    }catch(e){
+      const label=(window.labEnvironmentConfig||refreshLabEnvironmentFromConcept()).realObjectLabel||"物体";
+      addTutorMessage(`我暂时连不上后端。你可以先观察：${label}移动时，镜中的像发生了什么变化？`);
+    }finally{ btn.disabled=false; btn.textContent="发送"; }
+  };
+
+  window.refreshLabEnvironmentFromConcept = refreshLabEnvironmentFromConcept;
+  window.getSavedConceptStrategy = getSavedConceptStrategy;
+  window.addEventListener("DOMContentLoaded",()=>{
+    refreshLabEnvironmentFromConcept();
+    if(typeof renderRoadmap === "function") renderRoadmap();
+  });
+})();
+</script>
+
+<script>
+/* ===== Stage-bound material registry execution ===== */
+(function(){
+  const LAB_ENV_KEY = "labEnvironmentConfig";
+  const CONCEPT_KEY = "coreConceptExternalizationStrategy_v4_llm_generated_only";
+
+  function safeJson(raw, fallback){
+    try{return raw ? JSON.parse(raw) : fallback;}catch(e){return fallback;}
+  }
+  function asArray(v){
+    if(Array.isArray(v))return v.map(String).filter(Boolean);
+    if(typeof v==="string")return v.split(/[、,，;\n]/).map(x=>x.trim()).filter(Boolean);
+    return [];
+  }
+  function savedMaterialConfig(){
+    const cfg=safeJson(localStorage.getItem(LAB_ENV_KEY), {}) || {};
+    const strategy=safeJson(localStorage.getItem(CONCEPT_KEY), {}) || {};
+    const meta=safeJson(localStorage.getItem("routeMeta"), {}) || {};
+    const registry = Array.isArray(cfg.materialRegistry) && cfg.materialRegistry.length
+      ? cfg.materialRegistry
+      : Array.isArray(strategy.materialRegistry) && strategy.materialRegistry.length
+        ? strategy.materialRegistry
+        : Array.isArray(meta?.conceptStrategy?.materialRegistry) ? meta.conceptStrategy.materialRegistry : [];
+    return {...cfg, materialRegistry:registry, conceptStrategy:meta.conceptStrategy || strategy};
+  }
+  function currentStage(){
+    const route=typeof labGetSavedRoute==="function" ? labGetSavedRoute() : (window.inquiryRoadmap||[]);
+    const idx=Math.max(0,Math.min(Number(window.currentStageIndex||localStorage.getItem("currentStageIndex")||0)||0,route.length-1));
+    return route[idx] || {};
+  }
+  function activeMaterialIds(){
+    const cfg=savedMaterialConfig();
+    const registry=Array.isArray(cfg.materialRegistry)?cfg.materialRegistry:[];
+    const stage=currentStage();
+    const stageText=[
+      stage.title,
+      stage.stageName,
+      stage.experimentTask,
+      stage.studentAction,
+      stage.tutorAction,
+      stage.pedagogicalMove,
+      stage.conflictSource,
+      stage.advanceCondition
+    ].join(" ");
+    const byId=new Map(registry.map(m=>[String(m.id||m.name||""),m]));
+    const explicit=new Set(asArray(stage.requiredMaterials).filter(id=>{
+      const material=byId.get(String(id));
+      return material ? materialRelevantToStage(material,stageText) : false;
+    }));
+    const sourceTasks=new Set(asArray(stage.sourceTaskIds));
+    registry.forEach((m)=>{
+      const taskIds=asArray(m.appearsInTaskIds);
+      if(taskIds.some(id=>sourceTasks.has(id)) && materialRelevantToStage(m,stageText)) explicit.add(String(m.id));
+    });
+    return Array.from(explicit);
+  }
+  function materialRelevantToStage(material,text){
+    const kind=materialKind(material);
+    if(kind==="paper") return /白纸|纸屏|光屏|承接|接像|接住|不能触碰/.test(text);
+    if(kind==="ruler") return /刻度尺|直尺|测量|距离|物距|像距|等距/.test(text);
+    if(kind==="symmetry") return /对称|对应|垂直/.test(text);
+    if(kind==="ray") return /光路|反射|进入眼睛|视线/.test(text);
+    return false;
+  }
+  function activeMaterials(){
+    const cfg=savedMaterialConfig();
+    const registry=Array.isArray(cfg.materialRegistry)?cfg.materialRegistry:[];
+    const ids=new Set(activeMaterialIds());
+    if(registry.length && ids.size){
+      return registry.filter(m=>ids.has(String(m.id)));
+    }
+    const stage=currentStage();
+    const fallback=[];
+    const stageText=[stage.experimentTask, stage.tutorAction, stage.pedagogicalMove, stage.conflictSource].join(" ");
+    const cfgText=[cfg.materialsText, (cfg.materials||[]).join(" ")].join(" ");
+    if(/白纸|纸屏|光屏|承接|接像|接住|不能触碰/.test(stageText) && /白纸|纸屏|光屏|纸/.test(cfgText)) fallback.push({id:"material_paper",name:"白纸",interactions:["拖动"]});
+    if(/距离|测量|等距|物距|像距|showDistance/.test(stageText) && /刻度尺|直尺|尺/.test(cfgText)) fallback.push({id:"material_ruler",name:"刻度尺",interactions:["拖动","测量"]});
+    return fallback;
+  }
+  function materialKind(material){
+    const text=[material.name, material.role, material.affordance, asArray(material.interactions).join(" ")].join(" ");
+    if(/白纸|纸屏|光屏|纸/.test(text)) return "paper";
+    if(/刻度尺|直尺|尺|测量/.test(text)) return "ruler";
+    if(/辅助线|对称/.test(text)) return "symmetry";
+    if(/光路|光线/.test(text)) return "ray";
+    return "generic";
+  }
+  function ensureMaterialGeometry(){
+    if(!lab.paperX){
+      lab.paperX=lab.mirrorX+86;
+      lab.paperY=lab.tableY-158;
+      lab.paperW=58;
+      lab.paperH=92;
+    }
+    if(!lab.rulerX){
+      lab.rulerX=lab.mirrorX-210;
+      lab.rulerY=lab.tableY+44;
+      lab.rulerW=320;
+      lab.rulerH=24;
+    }
+  }
+  function drawStagePaper(material){
+    ensureMaterialGeometry();
+    push();
+    stroke("#cbd5e1");
+    strokeWeight(2);
+    fill("rgba(248,250,252,0.9)");
+    rect(lab.paperX, lab.paperY, lab.paperW, lab.paperH, 5);
+    noStroke();
+    fill("#334155");
+    textAlign(CENTER,CENTER);
+    textSize(11);
+    text(material.name || "白纸", lab.paperX + lab.paperW/2, lab.paperY + lab.paperH + 15);
+    pop();
+  }
+  function drawStageRuler(material){
+    ensureMaterialGeometry();
+    push();
+    translate(lab.rulerX, lab.rulerY);
+    stroke("#92400e");
+    strokeWeight(2);
+    fill("#fde68a");
+    rect(0,0,lab.rulerW,lab.rulerH,4);
+    strokeWeight(1);
+    for(let x=12;x<lab.rulerW;x+=18){
+      line(x,0,x,x%36===0?lab.rulerH:lab.rulerH*.62);
+    }
+    noStroke();
+    fill("#78350f");
+    textAlign(CENTER,CENTER);
+    textSize(11);
+    text(material.name || "刻度尺", lab.rulerW/2, lab.rulerH+15);
+    pop();
+  }
+  function drawStageGeneric(material, index){
+    push();
+    const x=lab.mirrorX+80;
+    const y=lab.tableY-60-index*34;
+    stroke("#38bdf8");
+    fill("rgba(8,47,73,.88)");
+    rect(x,y,116,26,8);
+    noStroke();
+    fill("#e0f2fe");
+    textAlign(CENTER,CENTER);
+    textSize(11);
+    text(material.name || material.id, x+58, y+13);
+    pop();
+  }
+  function drawStageMaterials(){
+    const materials=activeMaterials();
+    lab.activeMaterialIds=materials.map(m=>String(m.id||m.name));
+    materials.forEach((material,index)=>{
+      const kind=materialKind(material);
+      if(kind==="paper") drawStagePaper(material);
+      else if(kind==="ruler") drawStageRuler(material);
+      else if(kind==="symmetry") {}
+      else if(kind==="ray") {}
+      else drawStageGeneric(material,index);
+    });
+  }
+  function hitPaper(){
+    ensureMaterialGeometry();
+    return mouseX>=lab.paperX && mouseX<=lab.paperX+lab.paperW && mouseY>=lab.paperY && mouseY<=lab.paperY+lab.paperH;
+  }
+  function hitRuler(){
+    ensureMaterialGeometry();
+    return mouseX>=lab.rulerX && mouseX<=lab.rulerX+lab.rulerW && mouseY>=lab.rulerY && mouseY<=lab.rulerY+lab.rulerH;
+  }
+  const baseHandleDrag = typeof handleDrag==="function" ? handleDrag : null;
+  handleDrag = function(){
+    const materials=activeMaterials();
+    const hasPaper=materials.some(m=>materialKind(m)==="paper");
+    const hasRuler=materials.some(m=>materialKind(m)==="ruler");
+    ensureMaterialGeometry();
+    if(mouseIsPressed && !lab.materialDragging && !lab.dragging){
+      if(hasPaper && hitPaper()){
+        lab.materialDragging="paper";
+        lab.materialDragOffsetX=mouseX-lab.paperX;
+        lab.materialDragOffsetY=mouseY-lab.paperY;
+      }else if(hasRuler && hitRuler()){
+        lab.materialDragging="ruler";
+        lab.materialDragOffsetX=mouseX-lab.rulerX;
+        lab.materialDragOffsetY=mouseY-lab.rulerY;
+      }
+    }
+    if(mouseIsPressed && lab.materialDragging){
+      if(lab.materialDragging==="paper"){
+        lab.paperX=constrain(mouseX-lab.materialDragOffsetX,20,width-lab.paperW-20);
+        lab.paperY=constrain(mouseY-lab.materialDragOffsetY,40,height-lab.paperH-40);
+      }
+      if(lab.materialDragging==="ruler"){
+        lab.rulerX=constrain(mouseX-lab.materialDragOffsetX,20,width-lab.rulerW-20);
+        lab.rulerY=constrain(mouseY-lab.materialDragOffsetY,40,height-lab.rulerH-40);
+      }
+      return;
+    }
+    if(!mouseIsPressed && lab.materialDragging){
+      addSystemLog(`学生移动了${lab.materialDragging==="paper"?"白纸":"刻度尺"}。`,{showInChat:false});
+      lab.materialDragging="";
+    }
+    if(baseHandleDrag) baseHandleDrag();
+  };
+  drawTable = function(){
+    noStroke();
+    fill(87,58,36);
+    rect(width*.08,lab.tableY-14,width*.84,24,12);
+    fill(58,40,28);
+    rect(width*.08,lab.tableY+8,width*.84,24,8);
+    drawStageMaterials();
+  };
+  const previousGetLabState = typeof getLabState==="function" ? getLabState : null;
+  if(previousGetLabState){
+    getLabState = function(){
+      const state=previousGetLabState();
+      const cfg=savedMaterialConfig();
+      const materials=activeMaterials();
+      return {
+        ...state,
+        activeMaterialIds:materials.map(m=>String(m.id||m.name)),
+        activeMaterials:materials.map(m=>({id:m.id,name:m.name,affordance:m.affordance,interactions:m.interactions})),
+        materialRegistry:Array.isArray(cfg.materialRegistry)?cfg.materialRegistry:[],
+        materialPositions:{
+          paper:{x:Math.round(lab.paperX||0),y:Math.round(lab.paperY||0)},
+          ruler:{x:Math.round(lab.rulerX||0),y:Math.round(lab.rulerY||0)}
+        }
+      };
+    };
+  }
+  const previousRenderRoadmap = typeof renderRoadmap==="function" ? renderRoadmap : null;
+  renderRoadmap = function(){
+    if(previousRenderRoadmap) previousRenderRoadmap();
+    const panel=document.getElementById("roadmap-panel");
+    const materials=activeMaterials();
+    if(panel && materials.length){
+      panel.insertAdjacentHTML("beforeend", `<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,.18);color:#a7f3d0;font-size:12px;line-height:1.5;"><b>当前器材：</b>${materials.map(m=>esc(m.name||m.id)).join("、")}</div>`);
+    }
+  };
+})();
+</script>
+
+<script>
+/* ===== Canonical route/concept package bridge and stage-scoped materials ===== */
+(function(){
+  const KEYS={
+    conceptPackage:"coreConceptPackage_current",
+    inquiryRoadmap:"inquiryRoadmap_current",
+    teacherText:"inquiryRoadmapTeacherText_current",
+    routeMeta:"routeMeta_current",
+    labEnvironment:"labEnvironmentConfig_current",
+    stage:"currentStageIndex"
+  };
+  function readJson(key,fallback=null){
+    try{ const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }catch{ return fallback; }
+  }
+  function writeJson(key,value){
+    try{ localStorage.setItem(key,JSON.stringify(value)); }catch{}
+  }
+  function arr(value){
+    if(Array.isArray(value)) return value.map(String).map(s=>s.trim()).filter(Boolean);
+    if(typeof value==="string") return value.split(/[、,，;\n]/).map(s=>s.trim()).filter(Boolean);
+    return [];
+  }
+  function currentConceptPackage(){
+    return readJson(KEYS.conceptPackage,{}) || {};
+  }
+  function canonicalRoute(){
+    const canonical=readJson(KEYS.inquiryRoadmap,null);
+    if(Array.isArray(canonical) && canonical.length) return canonical;
+    const legacy=readJson("inquiryRoadmap",[]);
+    return Array.isArray(legacy) ? legacy : [];
+  }
+  function syncRoute(){
+    const route=canonicalRoute();
+    if(route.length){
+      writeJson("inquiryRoadmap",route);
+      localStorage.setItem("inquiryRoadmapTeacherText",localStorage.getItem(KEYS.teacherText)||localStorage.getItem("inquiryRoadmapTeacherText")||"");
+      const meta=readJson(KEYS.routeMeta,null);
+      if(meta) writeJson("routeMeta",meta);
+      window.inquiryRoadmap=route;
+    }
+    return route;
+  }
+  const oldLabGetSavedRoute=window.labGetSavedRoute || (typeof labGetSavedRoute==="function" ? labGetSavedRoute : null);
+  window.labGetSavedRoute = labGetSavedRoute = function(){
+    const route=syncRoute();
+    if(route.length) return route;
+    return typeof oldLabGetSavedRoute==="function" ? oldLabGetSavedRoute() : [];
+  };
+  const oldLabSaveRoute=window.labSaveRoute || (typeof labSaveRoute==="function" ? labSaveRoute : null);
+  window.labSaveRoute = labSaveRoute = function(route){
+    const clean=Array.isArray(route)?route:[];
+    writeJson(KEYS.inquiryRoadmap,clean);
+    writeJson("inquiryRoadmap",clean);
+    if(typeof oldLabSaveRoute==="function") oldLabSaveRoute(clean);
+  };
+
+  function routeStage(){
+    const route=labGetSavedRoute();
+    const idx=Math.max(0,Math.min(Number(window.currentStageIndex ?? localStorage.getItem(KEYS.stage) ?? 0)||0,Math.max(route.length-1,0)));
+    return route[idx] || {};
+  }
+  function materialRegistry(){
+    const pkg=currentConceptPackage();
+    const meta=readJson(KEYS.routeMeta,{}) || readJson("routeMeta",{}) || {};
+    const env=readJson(KEYS.labEnvironment,{}) || readJson("labEnvironmentConfig",{}) || {};
+    return [
+      ...(Array.isArray(pkg.materials)?pkg.materials:[]),
+      ...(Array.isArray(pkg.materialRegistry)?pkg.materialRegistry:[]),
+      ...(Array.isArray(pkg.rawStrategy?.materialRegistry)?pkg.rawStrategy.materialRegistry:[]),
+      ...(Array.isArray(meta.conceptPackage?.materials)?meta.conceptPackage.materials:[]),
+      ...(Array.isArray(meta.conceptStrategy?.materialRegistry)?meta.conceptStrategy.materialRegistry:[]),
+      ...(Array.isArray(env.materialRegistry)?env.materialRegistry:[])
+    ].filter((m,i,list)=>{
+      const id=String(m?.id||m?.name||"");
+      return id && list.findIndex(x=>String(x?.id||x?.name||"")===id)===i;
+    });
+  }
+  function materialKind(material){
+    const text=[material?.id,material?.name,material?.type,material?.affordance,arr(material?.interactions).join(" ")].join(" ");
+    if(/验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|probe.?candle/i.test(text)) return "probeCandle";
+    if(/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大|放大|缩小|alt.?object/i.test(text)) return "altObject";
+    if(/白纸|纸屏|光屏|paper|screen/i.test(text)) return "paper";
+    if(/尺|刻度|ruler|scale/i.test(text)) return "ruler";
+    if(/对称|辅助线|symmetry/i.test(text)) return "symmetry";
+    if(/光路|反射|ray/i.test(text)) return "ray";
+    return "generic";
+  }
+  function isBaseMaterial(material){
+    if(["altObject","probeCandle","paper","ruler"].includes(materialKind(material))) return false;
+    return /平面镜|镜子|mirror|蜡烛|可移动物体|真实物体|镜前物体|object|candle/i.test(String([material?.id,material?.name,material?.type,material?.role].join(" ")));
+  }
+  function materialRelevantToStage(material,text){
+    const kind=materialKind(material);
+    if(kind==="paper") return /白纸|纸屏|光屏|承接|接像|接住|不能触碰/.test(text);
+    if(kind==="ruler") return /刻度尺|直尺|测量|距离|物距|像距|等距/.test(text);
+    if(kind==="altObject") return /不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大|放大|缩小/.test(text);
+    if(kind==="probeCandle") return /验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|重合/.test(text);
+    if(kind==="symmetry") return /对称|对应|垂直/.test(text);
+    if(kind==="ray") return /光路|反射|进入眼睛|视线/.test(text);
+    return false;
+  }
+  function activeStageMaterials(){
+    const stage=routeStage();
+    const sourceTasks=new Set(arr(stage.sourceTaskIds));
+    const registry=materialRegistry();
+    const text=[stage.title,stage.stageName,stage.experimentTask,stage.studentAction,stage.tutorAction,stage.pedagogicalMove,stage.conflictSource,stage.advanceCondition].join(" ");
+    const registryById=new Map(registry.map(m=>[String(m.id||m.name||""),m]));
+    const explicitIds=new Set(arr(stage.requiredMaterials).filter(id=>{
+      const material=registryById.get(String(id));
+      return material ? materialRelevantToStage(material,text) : false;
+    }));
+    const ids=new Set(explicitIds);
+    registry.forEach((m)=>{
+      const mid=String(m.id||m.name||"");
+      const taskIds=arr(m.appearsInTaskIds);
+      if(taskIds.some(id=>sourceTasks.has(id)) && materialRelevantToStage(m,text)) ids.add(mid);
+    });
+    const selected=registry
+      .filter(m=>ids.has(String(m.id||m.name||"")))
+      .filter(m=>!isBaseMaterial(m));
+    const fallback=[];
+    if(!selected.length){
+      const candidates=[
+        [/白纸|光屏|承接|接像|不能触碰/, {id:"material_paper",name:"白纸",interactions:["拖动"]}],
+        [/距离|测量|物距|像距|等距/, {id:"material_ruler",name:"刻度尺",interactions:["测量","拖动"]}],
+        [/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大|放大|缩小/, {id:"material_alt_object",name:"不同大小物体",interactions:["拖动","比较"]}],
+        [/验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|重合/, {id:"material_probe_candle",name:"验证蜡烛",interactions:["拖动","比较","验证"]}],
+        [/对称|对应|垂直/, {id:"material_symmetry",name:"对称辅助线",interactions:["显示辅助线"]}],
+        [/反射|光路|进入眼睛|视线/, {id:"material_ray",name:"光路提示",interactions:["显示光路"]}]
+      ];
+      candidates.forEach(([pattern, material])=>{
+        if(pattern.test(text) && fallback.length < 2) fallback.push(material);
+      });
+    }
+    const byId=new Map();
+    [...selected,...fallback].forEach((material)=>{
+      const id=String(material.id||material.name||"");
+      if(id && !byId.has(id)) byId.set(id,material);
+    });
+    return Array.from(byId.values());
+  }
+  function ensureGeometry(){
+    lab.paperW=lab.paperW||72; lab.paperH=lab.paperH||92;
+    lab.paperX=Number.isFinite(lab.paperX)?lab.paperX:(lab.mirrorX+95);
+    lab.paperY=Number.isFinite(lab.paperY)?lab.paperY:(lab.tableY-152);
+    lab.rulerW=lab.rulerW||320; lab.rulerH=lab.rulerH||30;
+    lab.rulerX=Number.isFinite(lab.rulerX)?lab.rulerX:(lab.mirrorX-lab.rulerW/2);
+    lab.rulerY=Number.isFinite(lab.rulerY)?lab.rulerY:(lab.tableY+36);
+    lab.altObjectX=Number.isFinite(lab.altObjectX)?lab.altObjectX:(lab.mirrorX-150);
+    lab.altObjectY=Number.isFinite(lab.altObjectY)?lab.altObjectY:(lab.tableY-86);
+    lab.altObjectScale=lab.altObjectScale||1.35;
+    lab.probeCandleX=Number.isFinite(lab.probeCandleX)?lab.probeCandleX:(lab.mirrorX+190);
+    lab.probeCandleY=Number.isFinite(lab.probeCandleY)?lab.probeCandleY:(lab.tableY-82);
+  }
+  function drawPaper(){
+    ensureGeometry();
+    push();
+    stroke("#cbd5e1");strokeWeight(2);fill("rgba(248,250,252,.9)");
+    rect(lab.paperX,lab.paperY,lab.paperW,lab.paperH,8);
+    noStroke();fill("#64748b");textAlign(CENTER,CENTER);textSize(12);text("白纸",lab.paperX+lab.paperW/2,lab.paperY+lab.paperH+16);
+    pop();
+  }
+  function drawRuler(){
+    ensureGeometry();
+    push();
+    stroke("#92400e");strokeWeight(2);fill("#fde68a");
+    rect(lab.rulerX,lab.rulerY,lab.rulerW,lab.rulerH,6);
+    stroke("#92400e");strokeWeight(2);
+    for(let i=16;i<lab.rulerW;i+=24){line(lab.rulerX+i,lab.rulerY,lab.rulerX+i,lab.rulerY+(i%48===16?18:12));}
+    noStroke();fill("#e0f2fe");textAlign(CENTER,CENTER);textSize(12);text("刻度尺",lab.rulerX+lab.rulerW/2,lab.rulerY+lab.rulerH+16);
+    pop();
+  }
+  function drawAltObject(){
+    ensureGeometry();
+    push();
+    translate(lab.altObjectX,lab.altObjectY);
+    scale(lab.altObjectScale);
+    noStroke();
+    fill("#fbbf24");
+    rect(-13,-30,26,62,10);
+    fill("#fb923c");
+    ellipse(0,-44,22,28);
+    pop();
+    noStroke();
+    fill("#fde68a");
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text("不同大小物体",lab.altObjectX,lab.altObjectY+62);
+  }
+  function drawProbeCandle(){
+    ensureGeometry();
+    push();
+    translate(lab.probeCandleX,lab.probeCandleY);
+    noStroke();
+    fill("rgba(34,197,94,.28)");
+    ellipse(0,-43,44,58);
+    fill("rgba(34,197,94,.38)");
+    rect(-18,-20,36,68,10);
+    stroke("#86efac");
+    strokeWeight(2);
+    fill("rgba(250,204,21,.72)");
+    rect(-13,-30,26,70,10);
+    noStroke();
+    fill("#fb923c");
+    ellipse(0,-48,18,26);
+    fill("#e0f2fe");
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text("验证蜡烛",0,66);
+    pop();
+  }
+  function materialPhysical(material){
+    const kind=materialKind(material);
+    if(kind==="paper") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:false};
+    if(kind==="ruler") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:true,canGenerateImage:false};
+    if(kind==="altObject") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:true,canActAsObject:true};
+    if(kind==="probeCandle") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:true,canActAsObject:true};
+    if(["symmetry","ray"].includes(kind)) return {mobility:"overlay",draggable:false,blocksLineOfSight:false,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:false,canDisplayOverlay:true};
+    return {mobility:"fixed",draggable:false,blocksLineOfSight:false,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:false};
+  }
+  function drawGenericMaterial(material,index){
+    const x=lab.mirrorX+110+(index%2)*76;
+    const y=lab.tableY-104-Math.floor(index/2)*42;
+    push();
+    fill("rgba(14,165,233,.18)");stroke("#38bdf8");strokeWeight(2);
+    rect(x,y,120,34,10);
+    noStroke();fill("#e0f2fe");textAlign(CENTER,CENTER);textSize(12);text(material.name||material.id,x+60,y+17);
+    pop();
+  }
+  function drawStageScopedMaterials(){
+    const materials=activeStageMaterials();
+    lab.activeMaterialIds=materials.map(m=>String(m.id||m.name));
+    materials.forEach((m,index)=>{
+      const kind=materialKind(m);
+      if(kind==="paper") drawPaper();
+      else if(kind==="ruler") drawRuler();
+      else if(kind==="altObject") drawAltObject();
+      else if(kind==="probeCandle") drawProbeCandle();
+      else if(kind==="generic") drawGenericMaterial(m,index);
+    });
+  }
+  // The old lab used showProbeObject to draw a fixed duplicate object.
+  // Stage-scoped material rendering now owns paper/probe-candle creation.
+  drawProbeObject=function(){};
+  const previousDrawTable=typeof drawTable==="function" ? drawTable : null;
+  drawTable=function(){
+    noStroke();
+    fill(87,58,36);
+    rect(width*.08,lab.tableY-14,width*.84,24,12);
+    fill(58,40,28);
+    rect(width*.08,lab.tableY+8,width*.84,24,8);
+  };
+  const previousHandleDrag=typeof handleDrag==="function" ? handleDrag : null;
+  handleDrag=function(){
+    const materials=activeStageMaterials();
+    const hasPaper=materials.some(m=>materialKind(m)==="paper");
+    const hasRuler=materials.some(m=>materialKind(m)==="ruler");
+    const hasAltObject=materials.some(m=>materialKind(m)==="altObject");
+    const hasProbeCandle=materials.some(m=>materialKind(m)==="probeCandle");
+    ensureGeometry();
+    if(mouseIsPressed && !lab.materialDragging && !lab.dragging){
+      if(hasPaper && mouseX>=lab.paperX && mouseX<=lab.paperX+lab.paperW && mouseY>=lab.paperY && mouseY<=lab.paperY+lab.paperH){
+        lab.materialDragging="paper"; lab.materialDragOffsetX=mouseX-lab.paperX; lab.materialDragOffsetY=mouseY-lab.paperY;
+      }else if(hasRuler && mouseX>=lab.rulerX && mouseX<=lab.rulerX+lab.rulerW && mouseY>=lab.rulerY && mouseY<=lab.rulerY+lab.rulerH){
+        lab.materialDragging="ruler"; lab.materialDragOffsetX=mouseX-lab.rulerX; lab.materialDragOffsetY=mouseY-lab.rulerY;
+      }else if(hasAltObject && dist(mouseX,mouseY,lab.altObjectX,lab.altObjectY)<48){
+        lab.materialDragging="altObject"; lab.materialDragOffsetX=mouseX-lab.altObjectX; lab.materialDragOffsetY=mouseY-lab.altObjectY;
+      }else if(hasProbeCandle && dist(mouseX,mouseY,lab.probeCandleX,lab.probeCandleY)<58){
+        lab.materialDragging="probeCandle"; lab.materialDragOffsetX=mouseX-lab.probeCandleX; lab.materialDragOffsetY=mouseY-lab.probeCandleY;
+      }
+    }
+    if(mouseIsPressed && lab.materialDragging){
+      if(lab.materialDragging==="paper"){
+        lab.paperX=constrain(mouseX-lab.materialDragOffsetX,20,width-lab.paperW-20);
+        lab.paperY=constrain(mouseY-lab.materialDragOffsetY,40,height-lab.paperH-40);
+      }else if(lab.materialDragging==="ruler"){
+        lab.rulerX=constrain(mouseX-lab.materialDragOffsetX,20,width-lab.rulerW-20);
+        lab.rulerY=constrain(mouseY-lab.materialDragOffsetY,40,height-lab.rulerH-40);
+      }else if(lab.materialDragging==="altObject"){
+        lab.altObjectX=constrain(mouseX-lab.materialDragOffsetX,width*.12,lab.mirrorX-70);
+        lab.altObjectY=constrain(mouseY-lab.materialDragOffsetY,lab.tableY-235,lab.tableY-54);
+      }else if(lab.materialDragging==="probeCandle"){
+        lab.probeCandleX=constrain(mouseX-lab.materialDragOffsetX,lab.mirrorX+50,width*.9);
+        lab.probeCandleY=constrain(mouseY-lab.materialDragOffsetY,lab.tableY-235,lab.tableY-48);
+      }
+      return;
+    }
+    if(!mouseIsPressed && lab.materialDragging){
+      const movedName=lab.materialDragging==="paper"?"白纸":lab.materialDragging==="ruler"?"刻度尺":lab.materialDragging==="probeCandle"?"验证蜡烛":"不同大小物体";
+      addSystemLog(`学生移动了${movedName}。`,{showInChat:false});
+      lab.materialDragging="";
+    }
+    const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objectY+58;
+    if(mouseIsPressed&&over&&!lab.dragging){
+      lab.dragging=true;
+      lab.dragOffsetX=mouseX-lab.objectX;
+      lab.dragOffsetY=mouseY-lab.objectY;
+    }
+    if(mouseIsPressed&&lab.dragging){
+      lab.wasDragging=true;
+      lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,lab.mirrorX-80);
+      lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);
+      lab.objectDistance=lab.mirrorX-lab.objectX;
+    }
+    if(!mouseIsPressed){
+      if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});
+      lab.dragging=false;
+      lab.wasDragging=false;
+    }
+  };
+  function currentStageText(){
+    const stage=routeStage();
+    return [stage.title,stage.stageName,stage.experimentTask,stage.studentAction,stage.tutorAction,stage.pedagogicalMove,stage.conflictSource,stage.advanceCondition].join(" ");
+  }
+  function stageHasKind(kind){
+    return activeStageMaterials().some(m=>materialKind(m)===kind);
+  }
+  function rectsOverlap(a,b){
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function materialRect(kind){
+    ensureGeometry();
+    if(kind==="paper") return {x:lab.paperX,y:lab.paperY,w:lab.paperW,h:lab.paperH};
+    if(kind==="ruler") return {x:lab.rulerX,y:lab.rulerY,w:lab.rulerW,h:lab.rulerH};
+    if(kind==="altObject") return {x:lab.altObjectX-28,y:lab.altObjectY-80,w:56,h:142};
+    if(kind==="probeCandle") return {x:lab.probeCandleX-26,y:lab.probeCandleY-92,w:52,h:158};
+    return null;
+  }
+  function computePhenomenonFeedback(imageX,imageY){
+    const materials=activeStageMaterials();
+    const hasPaper=materials.some(m=>materialKind(m)==="paper");
+    ensureGeometry();
+    const paperRect={x:lab.paperX,y:lab.paperY,w:lab.paperW,h:lab.paperH};
+    const imageRect={x:imageX-20,y:imageY-62,w:40,h:112};
+    const paperCoversImage=!!(hasPaper && rectsOverlap(paperRect,imageRect));
+    const materialEffects=[];
+    materials.forEach((material)=>{
+      const kind=materialKind(material);
+      const physical=materialPhysical(material);
+      const rect=materialRect(kind);
+      if(!rect) return;
+      const overlapsImage=rectsOverlap(rect,imageRect);
+      if(physical.blocksLineOfSight && overlapsImage){
+        materialEffects.push({
+          materialId:String(material.id||material.name),
+          materialName:material.name||material.id,
+          kind,
+          effect:"blocks_virtual_image_view",
+          observedResult:`${material.name||"该器材"}遮住了镜中像所在区域，观察者看不到被遮住的那部分像。`,
+          conceptImplication:"遮挡视觉区域不等于承接到真实像。"
+        });
+      }
+      if(physical.canReceiveRealImage===false && overlapsImage){
+        materialEffects.push({
+          materialId:String(material.id||material.name),
+          materialName:material.name||material.id,
+          kind,
+          effect:"cannot_receive_virtual_image",
+          observedResult:`${material.name||"该器材"}表面不会形成平面镜虚像的清晰真实像。`,
+          conceptImplication:"平面镜成的是虚像，不能被普通接收面承接。"
+        });
+      }
+    });
+    const objectDistance=Math.abs(lab.mirrorX-lab.objectX);
+    const imageDistance=Math.abs(imageX-lab.mirrorX);
+    return {
+      imageModel:{
+        type:"virtual_image",
+        realReceivable:false,
+        relation:"image_and_object_are_symmetric_about_mirror",
+        objectDistance:Math.round(objectDistance),
+        imageDistance:Math.round(imageDistance),
+        distanceRelation:Math.abs(objectDistance-imageDistance)<=2 ? "object_distance_equals_image_distance" : "distance_relation_not_verified"
+      },
+      imageVisibility:{
+        virtualImageVisible:!materialEffects.some(e=>e.effect==="blocks_virtual_image_view"),
+        hiddenByMaterialIds:materialEffects.filter(e=>e.effect==="blocks_virtual_image_view").map(e=>e.materialId)
+      },
+      materialEffects,
+      measurements:{
+        objectDistance:Math.round(objectDistance),
+        imageDistance:Math.round(imageDistance),
+        distancesEqual:Math.abs(objectDistance-imageDistance)<=2
+      },
+      paperTest:{
+        active:hasPaper,
+        paperRect,
+        imageRect,
+        paperCoversImage,
+        paperReceivesImage:false,
+        observedResult:paperCoversImage
+          ? "白纸遮住了镜中像所在区域，但纸面上没有形成清晰的像。"
+          : "白纸尚未覆盖镜中像所在区域。",
+        conceptImplication:paperCoversImage
+          ? "平面镜成的是虚像，不能被白纸承接。"
+          : "需要把白纸移动到像所在区域，才能检验能否承接像。"
+      }
+    };
+  }
+  function drawPhenomenonFeedback(feedback){
+    const block=feedback?.materialEffects?.find(e=>e.effect==="blocks_virtual_image_view");
+    if(!block)return;
+    const kind=block.kind||"paper";
+    const r=kind==="paper" ? feedback.paperTest.paperRect : materialRect(kind);
+    if(!r)return;
+    push();
+    noStroke();
+    fill("rgba(15,23,42,.86)");
+    rect(r.x-34,r.y-34,r.w+68,28,8);
+    fill("#bae6fd");
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text(`${block.materialName||"器材"}没有接到真实像`,r.x+r.w/2,r.y-20);
+    pop();
+  }
+  draw=function(){
+    drawRoom();
+    drawTable();
+    const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;
+    const stageText=currentStageText();
+    const materials=activeStageMaterials();
+    const showSymmetry=materials.some(m=>materialKind(m)==="symmetry") || (lab.showSymmetryLine===true && /对称|对应|垂直/.test(stageText));
+    const showDistance=materials.some(m=>materialKind(m)==="ruler") || (lab.showDistance===true && /距离|测量|物距|像距|等距/.test(stageText));
+    const showRay=materials.some(m=>materialKind(m)==="ray") || (lab.showRay===true && /反射|光路|进入眼睛|视线/.test(stageText));
+    const feedback=computePhenomenonFeedback(imageX,imageY);
+    if(showRay)drawRays(imageX,imageY);
+    if(showSymmetry)drawSymmetry(imageX,imageY);
+    if(showDistance)drawDistance(imageX,imageY);
+    drawMirror();
+    handleDrag();
+    drawObject();
+    if(feedback.imageVisibility.virtualImageVisible)drawImage(imageX,imageY);
+    drawStageScopedMaterials();
+    drawPhenomenonFeedback(feedback);
+    if(lab.predictionMode)drawPredictionHint();
+    updateInfo(imageX);
+  };
+  const previousGetLabState=typeof getLabState==="function" ? getLabState : null;
+  if(previousGetLabState){
+    getLabState=function(){
+      const state=previousGetLabState();
+      const materials=activeStageMaterials();
+      const imageX=2*lab.mirrorX-lab.objectX;
+      const imageY=lab.objectY;
+      const feedback=computePhenomenonFeedback(imageX,imageY);
+      return {
+        ...state,
+        showDistance:stageHasKind("ruler") || (state.showDistance===true && /距离|测量|物距|像距|等距/.test(currentStageText())),
+        showRay:stageHasKind("ray") || (state.showRay===true && /反射|光路|进入眼睛|视线/.test(currentStageText())),
+        showSymmetryLine:stageHasKind("symmetry") || (state.showSymmetryLine===true && /对称|对应|垂直/.test(currentStageText())),
+        showProbeObject:false,
+        conceptPackage:currentConceptPackage(),
+        materialRegistry:materialRegistry(),
+        activeMaterialIds:materials.map(m=>String(m.id||m.name)),
+        activeMaterials:materials.map(m=>({id:m.id,name:m.name,kind:materialKind(m),physical:materialPhysical(m),affordance:m.affordance,interactions:m.interactions,appearsInTaskIds:m.appearsInTaskIds})),
+        materialPositions:{
+          paper:{x:Math.round(lab.paperX||0),y:Math.round(lab.paperY||0),width:Math.round(lab.paperW||0),height:Math.round(lab.paperH||0)},
+          ruler:{x:Math.round(lab.rulerX||0),y:Math.round(lab.rulerY||0),width:Math.round(lab.rulerW||0),height:Math.round(lab.rulerH||0)},
+          altObject:{x:Math.round(lab.altObjectX||0),y:Math.round(lab.altObjectY||0)},
+          probeCandle:{x:Math.round(lab.probeCandleX||0),y:Math.round(lab.probeCandleY||0)}
+        },
+        phenomenonFeedback:feedback,
+        platformState:{
+          activeMaterialIds:materials.map(m=>String(m.id||m.name)),
+          activeMaterials:materials.map(m=>({id:m.id,name:m.name,kind:materialKind(m),physical:materialPhysical(m)})),
+          allowedInteractions:materials.flatMap(m=>arr(m.interactions))
+        }
+      };
+    };
+  }
+  const oldTutorPayloadBase=window.tutorPayloadBase || (typeof tutorPayloadBase==="function" ? tutorPayloadBase : null);
+  window.tutorPayloadBase = tutorPayloadBase = function(studentMessage, history){
+    const base=typeof oldTutorPayloadBase==="function" ? oldTutorPayloadBase(studentMessage,history) : {
+      sessionId:SESSION_ID,
+      studentMessage,
+      labState:getLabState(),
+      dialogueHistory:history||[],
+      roadmap:labGetSavedRoute(),
+      currentStageIndex:window.currentStageIndex||0
+    };
+    const pkg=currentConceptPackage();
+    const meta=readJson(KEYS.routeMeta,{}) || readJson("routeMeta",{}) || {};
+    return {
+      ...base,
+      roadmap:labGetSavedRoute(),
+      currentStageIndex:window.currentStageIndex||0,
+      conceptPackage:pkg,
+      conceptStrategy:base.conceptStrategy || pkg.rawStrategy || meta.conceptStrategy || null,
+      confirmedConceptStrategy:base.confirmedConceptStrategy || pkg.rawStrategy || meta.conceptStrategy || null,
+      routeMeta:meta,
+      debugTutorState:true
+    };
+  };
+  window.exportDialogueRecord=async function(){
+    let backendLogs=[];
+    try{
+      const res=await fetch(`${API_BASE}/api/logs/${SESSION_ID}`);
+      const data=await res.json();
+      backendLogs=data.logs||[];
+    }catch{}
+    const record={
+      sessionId:SESSION_ID,
+      exportedAt:new Date().toISOString(),
+      sessionStatus: window.__labSessionStatus || (data && data.sessionStatus) || "in_progress",
+      experimentReport: window.__latestExperimentReport || (data && data.experimentReport) || null,
+      dialogueHistory,
+      backendLogs,
+      roadmap:labGetSavedRoute(),
+      currentStageIndex:window.currentStageIndex||0,
+      conceptPackage:currentConceptPackage()
+    };
+    const blob=new Blob([JSON.stringify(record,null,2)],{type:"application/json;charset=utf-8"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=`ai_tutor_dialogue_${SESSION_ID}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  function installExportButton(){
+    if(document.getElementById("export-dialogue-btn")) return;
+    const btn=document.createElement("button");
+    btn.id="export-dialogue-btn";
+    btn.textContent="导出对话";
+    btn.onclick=window.exportDialogueRecord;
+    document.querySelector(".top-actions")?.appendChild(btn);
+  }
+  document.addEventListener("DOMContentLoaded",()=>{
+    syncRoute();
+    installExportButton();
+    if(typeof renderRoadmap==="function") renderRoadmap();
+  });
+})();
+</script>
+
+
+
+<script>
+/* ===== LangGraph-ready session completion + report UI patch ===== */
+(function(){
+  window.__labSessionStatus = window.__labSessionStatus || "in_progress";
+
+  function lgSafeJson(raw, fallback=null){
+    try{return raw ? JSON.parse(raw) : fallback;}catch(e){return fallback;}
+  }
+
+  function lgEsc(v){
+    return String(v ?? "")
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#39;");
+  }
+
+  function listHtml(items){
+    const arr = Array.isArray(items) ? items.filter(Boolean) : [];
+    if(!arr.length) return '<div style="color:#94a3b8;line-height:1.7;">暂无记录</div>';
+    return '<ul style="margin:8px 0 0 18px;padding:0;line-height:1.75;">'+arr.map(x=>`<li>${lgEsc(x)}</li>`).join('')+'</ul>';
+  }
+
+
+  function reportArrayMarkdown(title, items){
+    const arr = Array.isArray(items) ? items.filter(Boolean) : [];
+    if(!arr.length) return `## ${title}\n暂无记录\n`;
+    return `## ${title}\n` + arr.map(x => `- ${String(x)}`).join("\n") + "\n";
+  }
+
+  window.exportExperimentReport = function(){
+    const report = window.__latestExperimentReport;
+    if(!report || typeof report !== "object"){
+      alert("当前还没有可导出的实验报告。请先完成实验，等待报告面板出现。");
+      return;
+    }
+    const md = [
+      `# ${report.experimentTitle || "虚拟实验报告"}`,
+      `\n导出时间：${new Date().toLocaleString()}\n`,
+      `## 学习目标\n${report.learningGoal || ""}\n`,
+      reportArrayMarkdown("完成的实验任务", report.completedTasks),
+      reportArrayMarkdown("观察证据", report.observedEvidence),
+      reportArrayMarkdown("学生结论", report.studentConclusions),
+      reportArrayMarkdown("核心概念", report.coreConceptsLearned),
+      `## 最终解释\n${report.finalExplanation || ""}\n`,
+      `## 导师反馈\n${report.teacherFeedback || ""}\n`,
+      reportArrayMarkdown("仍需澄清的问题", report.remainingConfusions)
+    ].join("\n");
+    const blob = new Blob([md], {type:"text/markdown;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `experiment_report_${SESSION_ID}.md`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  window.renderExperimentReport = function(report){
+    if(!report || typeof report !== "object") return;
+    let panel = document.getElementById("experiment-report-panel");
+    if(!panel){
+      panel = document.createElement("div");
+      panel.id = "experiment-report-panel";
+      panel.className = "panel";
+      panel.style.maxHeight = "42vh";
+      panel.style.overflow = "auto";
+      panel.style.borderTop = "1px solid var(--line)";
+      const side = document.querySelector(".side");
+      const inputRow = document.querySelector(".input-row");
+      if(side && inputRow) side.insertBefore(panel, inputRow);
+      else document.body.appendChild(panel);
+    }
+    panel.innerHTML = `
+      <h2>实验报告</h2>
+      <p style="color:#e0f2fe;font-weight:800;margin-top:8px;">${lgEsc(report.experimentTitle || "虚拟实验报告")}</p>
+      <div style="font-size:12px;color:#cbd5e1;line-height:1.7;margin-top:8px;"><b>学习目标：</b>${lgEsc(report.learningGoal || "")}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;"><b>完成的实验任务</b>${listHtml(report.completedTasks)}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;"><b>观察证据</b>${listHtml(report.observedEvidence)}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;"><b>学生结论</b>${listHtml(report.studentConclusions)}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;"><b>核心概念</b>${listHtml(report.coreConceptsLearned)}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;line-height:1.7;"><b>最终解释：</b>${lgEsc(report.finalExplanation || "")}</div>
+      <div style="margin-top:10px;font-size:12px;color:#cbd5e1;line-height:1.7;"><b>导师反馈：</b>${lgEsc(report.teacherFeedback || "")}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="secondary" onclick="exportExperimentReport && exportExperimentReport()">导出实验报告</button>
+        <button class="secondary" onclick="exportDialogueRecord && exportDialogueRecord()">导出完整记录</button>
+        <button class="secondary" onclick="localStorage.setItem('currentStageIndex','0');location.reload();">重新开始</button>
+      </div>
+    `;
+  };
+
+  function setCompletedInputMode(){
+    const input=document.getElementById("student-input");
+    const btn=document.getElementById("send-btn");
+    if(input){ input.placeholder="实验已完成，可以查看实验报告或重新开始。"; input.disabled=true; }
+    if(btn){ btn.disabled=true; btn.textContent="已完成"; }
+  }
+
+  const prevApplyBackendUpdate = typeof applyBackendUpdate === "function" ? applyBackendUpdate : null;
+  applyBackendUpdate = function(data){
+    if(prevApplyBackendUpdate) prevApplyBackendUpdate(data);
+    if(data && data.sessionStatus){ window.__labSessionStatus = data.sessionStatus; }
+    if(data && data.experimentReport){
+      window.__latestExperimentReport = data.experimentReport;
+      renderExperimentReport(data.experimentReport);
+    }
+    if(data && data.sessionStatus === "completed"){
+      addSystemLog && addSystemLog("实验已完成，系统已生成实验报告。", {showInChat:false});
+      setCompletedInputMode();
+    }
+  };
+
+  function lgRoute(){
+    if(typeof labGetSavedRoute === "function") return labGetSavedRoute();
+    return window.inquiryRoadmap || inquiryRoadmap || [];
+  }
+
+  function lgConceptPackage(){
+    if(typeof currentConceptPackage === "function") return currentConceptPackage();
+    return lgSafeJson(localStorage.getItem("coreConceptPackage_current"), null);
+  }
+
+  function lgConceptStrategy(){
+    if(typeof getSavedConceptStrategy === "function") return getSavedConceptStrategy();
+    return lgSafeJson(localStorage.getItem("coreConceptExternalizationStrategy_v4_llm_generated_only"), null);
+  }
+
+  function lgPayload(studentMessage, history){
+    const route = lgRoute();
+    window.inquiryRoadmap = route;
+    const pkg = lgConceptPackage();
+    const strategy = lgConceptStrategy();
+    return {
+      sessionId: SESSION_ID,
+      sessionStatus: window.__labSessionStatus || "in_progress",
+      studentMessage,
+      labState: getLabState(),
+      dialogueHistory: history || [],
+      roadmap: route,
+      currentStageIndex: window.currentStageIndex || currentStageIndex || 0,
+      conceptPackage: pkg,
+      conceptStrategy: strategy || (pkg && pkg.rawStrategy) || null,
+      confirmedConceptStrategy: strategy || (pkg && pkg.rawStrategy) || null,
+      routeMeta: lgSafeJson(localStorage.getItem("routeMeta"), {}),
+      debugTutorState: true
+    };
+  }
+
+  requestOpeningTutorMessage = async function(){
+    window.__labSessionStatus = "in_progress";
+    window.inquiryRoadmap = lgRoute();
+    window.currentStageIndex = 0;
+    localStorage.setItem("currentStageIndex", "0");
+    if(typeof renderRoadmap === "function") renderRoadmap();
+    try{
+      const response = await fetch(`${API_BASE}/api/tutor`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(lgPayload("__OPENING__", []))
+      });
+      const data = await response.json();
+      if(data.ok && data.reply){ addTutorMessage(data.reply); applyBackendUpdate(data); }
+      else{ const first=(window.inquiryRoadmap||[])[0]||{}; addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜中的像。"); }
+    }catch(e){
+      const first=(window.inquiryRoadmap||[])[0]||{};
+      addTutorMessage(first.tutorAction||first.starterPrompt||"你先观察一下镜中的像。");
+    }
+  };
+
+  sendStudentMessage = async function(){
+    if(window.__labSessionStatus === "completed"){
+      addTutorMessage("本次实验已经完成。你可以查看实验报告，或点击重新开始。 ");
+      if(window.__latestExperimentReport) renderExperimentReport(window.__latestExperimentReport);
+      return;
+    }
+    const input=document.getElementById("student-input"), btn=document.getElementById("send-btn"), text=input.value.trim();
+    if(!text) return;
+    addStudentMessage(text); input.value=""; btn.disabled=true; btn.textContent="思考中...";
+    try{
+      const response = await fetch(`${API_BASE}/api/tutor`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(lgPayload(text, dialogueHistory))
+      });
+      const data = await response.json();
+      if(data.ok){ addTutorMessage(data.reply); applyBackendUpdate(data); }
+      else if(data.fallback){ addTutorMessage(data.fallback.reply); applyBackendUpdate(data.fallback); }
+      else addTutorMessage("我现在有点卡住了。你可以先说说你观察到了什么？");
+    }catch(e){
+      console.error(e);
+      addTutorMessage("我暂时连不上后端。请确认后端已经运行在 http://localhost:3000。");
+    }finally{
+      if(window.__labSessionStatus !== "completed"){
+        btn.disabled=false; btn.textContent="发送";
+      }
+    }
+  };
+})();
+</script>
+
+</body>
+</html>
