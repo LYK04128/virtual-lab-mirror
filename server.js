@@ -5,6 +5,7 @@ import OpenAI from "openai";
 import path from "path";
 import { fileURLToPath } from "url";
 import { buildTutorState } from "./tutor_state.js";
+import { invokeTutorGraph } from "./graph/index.js";
 
 dotenv.config();
 
@@ -4644,6 +4645,23 @@ app.get("/api/logs/:sessionId", (req, res) => {
   });
 });
 
+app.post("/api/tutor-graph-test", async (req, res) => {
+  try {
+    const graphResult = await invokeTutorGraph({
+      request: req.body || {},
+      trace: {},
+    });
+
+    res.json(graphResult.output);
+  } catch (error) {
+    console.error("[tutor-graph-test] failed:", error);
+    res.status(500).json({
+      ok: false,
+      error: error.message || "Tutor graph test failed",
+    });
+  }
+});
+
 app.use("/api", (req, res) => {
   res.status(404).json({
     ok: false,
@@ -4651,6 +4669,8 @@ app.use("/api", (req, res) => {
     detail: "请确认前端调用的 API 路径与 server.js 中的路由一致。"
   });
 });
+
+
 
 app.listen(PORT, () => {
   console.log(`Teacher-friendly inquiry roadmap backend running at http://localhost:${PORT}`);
