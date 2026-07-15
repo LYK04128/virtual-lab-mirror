@@ -220,12 +220,13 @@ function materialPhysical(material = {}) {
     mobility: "movable",
     draggable: true,
     stable: false,
-    interaction: "drag_to_measure",
-    blocksLineOfSight: true,
+    interaction: "manual_ab_distance_measurement",
+    blocksLineOfSight: false,
     canReceiveRealImage: false,
     canMeasureDistance: true,
     canGenerateImage: false,
-    phenomenonRules: ["只能用于测量和比较距离", "不能承接或生成像"]
+    measurementOnly: true,
+    phenomenonRules: ["只用于 A-B 两端距离读数和距离比较", "不参与遮挡虚像或承接虚像的反馈", "不产生 measurementRecords 自动记录"]
   };
   if (kind === "altObject") return {
     mobility: "movable",
@@ -586,6 +587,9 @@ function computeExperimentPhenomena(labState = {}) {
   const paperCoversImage = Boolean(existing.paperTest?.paperCoversImage) || Boolean(hasPaper && rectanglesOverlap(paperRect, imageRect));
   const materialEffects = activeMaterials.flatMap((material) => {
     const kind = materialKind(material);
+    // 只有白纸/光屏类接收面参与“是否接到真实像”的反馈。
+    // 刻度尺/测距工具只用于 A-B 距离读数，不再被当作遮挡物或接像工具。
+    if (kind !== "paper") return [];
     const physical = material.physical || materialPhysical(material);
     const rect = materialRect(kind, positions);
     if (!rect) return [];

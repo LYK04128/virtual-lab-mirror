@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { buildTutorState } from "./tutor_state.js";
 import { invokeTutorGraph } from "./graph/index.js";
+import { setLegacyTutorLogic } from "./services/legacyTutorLogic.js";
 
 dotenv.config();
 
@@ -26,7 +27,7 @@ const client = process.env.OPENAI_API_KEY
     })
   : null;
 
-const BUILD_TAG = "llm-affordance-generated-capability-v5-final-report-timeout";
+const BUILD_TAG = "langgraph-capability-tutor-v6-worldmodel-evidence-report";
 const sessionLogs = new Map();
 const sessionLearnerMemories = new Map();
 const sessionStatuses = new Map();
@@ -71,6 +72,8 @@ const MIRROR_SCHEMA = {
     promptOverlay: "显示预测或观察提示语",
     showSymmetryLine: "显示对称辅助线",
     showDistance: "显示物距/像距测量",
+    measurementMode: "开启可拖动刻度尺测量模式",
+    showRuler: "显示可拖动刻度尺",
     showProbeObject: "显示验证物体",
     showRay: "显示光路提示"
   }
@@ -101,20 +104,30 @@ const LAB_AFFORDANCE_MANIFESTS = {
         observableState: ["paper.x", "paper.y"]
       },
       {
-        id: "ruler_or_distance_readout",
-        label: "刻度尺/距离读数辅助",
-        canDrag: false,
-        degreesOfFreedom: [],
-        requiresSceneUpdate: "showDistance",
-        observableState: ["objectDistance", "imageDistance"]
+        id: "draggable_ruler",
+        label: "可拖动刻度尺",
+        canDrag: true,
+        degreesOfFreedom: ["水平移动", "上下移动", "拖动端点改变测量区间"],
+        requiresSceneUpdate: "measurementMode",
+        observableState: [
+          "ruler.x1",
+          "ruler.x2",
+          "ruler.y",
+          "ruler.measuringTarget",
+          "measurementMode",
+          "measurementStep",
+          "ruler.x1 / ruler.x2 / ruler.measuredLength",
+          "manualMeasurement.toolVisible",
+          "manualMeasurement.studentMustReportReadout"
+        ]
       }
     ],
     visualSupports: [
       {
-        id: "distance_overlay",
-        label: "物距/像距测量辅助",
-        sceneUpdate: "showDistance",
-        exposes: ["物体到镜面的距离", "像到镜面的距离", "两侧距离比较"]
+        id: "draggable_ruler_measurement",
+        label: "可拖动刻度尺测量辅助",
+        sceneUpdate: "measurementMode",
+        exposes: ["学生拖动距离尺 A/B 两端对齐物距区间", "学生拖动距离尺 A/B 两端对齐像距区间", "学生读取 A-B 工具读数并口头比较"]
       },
       {
         id: "symmetry_overlay",
@@ -142,6 +155,9 @@ const LAB_AFFORDANCE_MANIFESTS = {
       "objectX/objectY",
       "imageX/imageY",
       "showDistance",
+      "measurementMode",
+      "measurementStep",
+      "manualMeasurement",
       "showRay",
       "showProbeObject",
       "showSymmetryLine"
@@ -168,7 +184,7 @@ const LAB_AFFORDANCE_MANIFESTS = {
         consequence: "如需比较大小，优先使用外观、参照物或对称辅助，而不是要求直接读出像高。"
       }
     ],
-    allowedSceneUpdates: ["predictionMode", "promptOverlay", "showSymmetryLine", "showDistance", "showProbeObject", "showRay"]
+    allowedSceneUpdates: ["predictionMode", "promptOverlay", "showSymmetryLine", "showDistance", "measurementMode", "showRuler", "showProbeObject", "showRay"]
   }
 };
 
@@ -369,12 +385,12 @@ const VIRTUAL_LAB_CAPABILITY_SPECS = {
         supportedConcepts: ["物距等于像距", "平面镜成像的对称性", "像与物大小相等"]
       },
       {
-        id: "show_distance_overlay",
-        actionType: "use_visual_measurement_support",
-        description: "打开距离测量辅助，比较物体到镜面的距离和像到镜面的距离。",
-        keywords: ["距离辅助", "距离测量", "比较物距", "比较像距", "物距像距", "刻度尺", "测量距离"],
-        observableChanges: ["显示物距", "显示像距", "比较两侧距离是否相等"],
-        allowedSceneUpdates: ["showDistance"],
+        id: "measure_with_draggable_ruler",
+        actionType: "evidence_acquisition_measurement",
+        description: "拖动可测量刻度尺的 A/B 两端，对齐物体到镜面、镜面到像的区间，并读取工具显示的 A-B 距离。系统不自动记录数据。",
+        keywords: ["拖动刻度尺", "距离测量", "比较物距", "比较像距", "物距像距", "读取距离", "A-B读数"],
+        observableChanges: ["ruler.measuredLength 显示 A/B 两端距离", "manualMeasurement 表示学生正在使用工具读数", "比较两侧距离是否相等"],
+        allowedSceneUpdates: ["measurementMode", "showRuler"],
         supportedConcepts: ["物距等于像距", "平面镜成像的对称性"]
       },
       {
@@ -691,6 +707,8 @@ const ALLOWED_SCENE_UPDATES = [
   "promptOverlay",
   "showSymmetryLine",
   "showDistance",
+  "measurementMode",
+  "showRuler",
   "showProbeObject",
   "showRay"
 ];
@@ -709,6 +727,8 @@ function supportNames(keys = []) {
     promptOverlay: "屏幕提示语",
     showSymmetryLine: "对称辅助线",
     showDistance: "距离测量",
+    measurementMode: "可拖动刻度尺测量",
+    showRuler: "可拖动刻度尺",
     showProbeObject: "验证物体",
     showRay: "光路提示"
   };
@@ -1052,7 +1072,7 @@ function supplementStageRequiredMaterials(existing = [], taskText = "", conceptS
 function sceneUpdatesForTaskText(text = "") {
   const updates = [];
   if (/预测|先判断|如果/.test(text)) updates.push("predictionMode", "promptOverlay");
-  if (/测量|物距|像距|距离|等距/.test(text)) updates.push("showDistance");
+  if (/测量|物距|像距|距离|等距/.test(text)) updates.push("measurementMode", "showRuler");
   if (/对称|对应点|垂直|位置关系/.test(text)) updates.push("showSymmetryLine");
   if (/白纸|光屏|承接|接像|探测|触碰/.test(text)) updates.push("showProbeObject");
   if (/反射|光路|进入眼睛|视线/.test(text)) updates.push("showRay");
@@ -1267,7 +1287,7 @@ function getRecentTutorQuestions(dialogueHistory = []) {
 
 function inferSupportiveSceneUpdate({ currentStage, labState = {}, studentMessage = "" }) {
   const text = studentMessage || "";
-  const allowed = currentStage?.allowedSceneUpdates || [];
+  const allowed = collectAllowedSceneUpdatesForStage(currentStage || {});
   const update = {};
 
   if (allowed.includes("predictionMode") && !labState.predictionMode) {
@@ -1287,7 +1307,7 @@ function inferSupportiveSceneUpdate({ currentStage, labState = {}, studentMessag
     update.showProbeObject = true;
   }
 
-  if (allowed.includes("showRay") && /光|反射|眼睛|看到|成像|光路/.test(text) && !labState.showRay) {
+  if (allowed.includes("showRay") && !labState.showRay && (textNeedsRaySupport(text) || stageNeedsRaySupport(currentStage, text))) {
     update.showRay = true;
   }
 
@@ -1298,7 +1318,7 @@ function normaliseSceneUpdate(sceneUpdate, allowedSceneUpdates = []) {
   if (!sceneUpdate || typeof sceneUpdate !== "object") return {};
   const clean = {};
   const allowedKeys = new Set(allowedSceneUpdates);
-  const booleanKeys = ["showDistance", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"];
+  const booleanKeys = ["showDistance", "measurementMode", "showRuler", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"];
 
   for (const key of booleanKeys) {
     if (allowedKeys.has(key) && typeof sceneUpdate[key] === "boolean") {
@@ -1336,6 +1356,16 @@ const SCENE_SUPPORT_META = {
     kind: "visual_support",
     stateKey: "showDistance"
   },
+  measurementMode: {
+    label: "可拖动刻度尺测量",
+    kind: "evidence_operation",
+    stateKey: "measurementMode"
+  },
+  showRuler: {
+    label: "可拖动刻度尺",
+    kind: "material_support",
+    stateKey: "showRuler"
+  },
   showProbeObject: {
     label: "验证物体",
     kind: "material_support",
@@ -1350,6 +1380,35 @@ const SCENE_SUPPORT_META = {
 
 function sceneSupportMeta(key = "") {
   return SCENE_SUPPORT_META[key] || { label: key, kind: "visual_support", stateKey: key };
+}
+
+
+function sceneSupportText(stage = {}, extraText = "") {
+  return compactText(
+    stage?.title,
+    stage?.stageName,
+    stage?.experimentTask,
+    stage?.studentAction,
+    stage?.tutorAction,
+    stage?.thinkingGoal,
+    stage?.advanceCondition,
+    stage?.expectedStudentThinkingBehavior,
+    stage?.targetConcepts,
+    stage?.targetThinkingSkills,
+    stage?.requiredMaterials,
+    stage?.operationRouteSummary,
+    ...(Array.isArray(stage?.completionEvidence) ? stage.completionEvidence : []),
+    extraText
+  );
+}
+
+function textNeedsRaySupport(text = "") {
+  return /光路|光线|反射光|入射光|反射|进入眼睛|人眼|观察者|视线|反向延长线|虚像位置|像在镜后|为什么能看到|成像原因|成像机制/.test(String(text || ""));
+}
+
+function stageNeedsRaySupport(stage = {}, extraText = "") {
+  const text = sceneSupportText(stage, extraText);
+  return textNeedsRaySupport(text) || /mechanism|ray|reflection/i.test(String(stage?.dialogueMove || stage?.pedagogicalMove || ""));
 }
 
 function collectAllowedSceneUpdatesForStage(stage = {}) {
@@ -1401,12 +1460,17 @@ function stageEntrySceneUpdate({ stage = {}, labState = {}, studentMessage = "" 
   // Generic route-driven stage entry support: if a newly entered stage has exactly one
   // hidden visual support, show it so the tutor can refer to it without a separate
   // hard-coded experiment rule. Multi-support stages are left to the model's judgement.
+  // 光路提示是机制解释类可视化：只要当前阶段显式允许 showRay，且阶段文本或学生输入已经进入
+  // 光的反射 / 反向延长线 / 虚像成因解释，就应打开光路层；否则模型容易让学生“看光路”但前端没显示。
   const allowed = collectAllowedSceneUpdatesForStage(stage).filter((key) => key !== "promptOverlay");
   const hidden = allowed.filter((key) => !labState[sceneSupportMeta(key).stateKey || key]);
   const update = {};
+  if (allowed.includes("showRay") && !labState.showRay && stageNeedsRaySupport(stage, studentMessage)) {
+    update.showRay = true;
+  }
   if (hidden.length === 1) {
     const key = hidden[0];
-    if (["showDistance", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"].includes(key)) {
+    if (["showDistance", "measurementMode", "showRuler", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"].includes(key)) {
       update[key] = true;
     }
     if (key === "predictionMode" && collectAllowedSceneUpdatesForStage(stage).includes("promptOverlay")) {
@@ -1418,7 +1482,9 @@ function stageEntrySceneUpdate({ stage = {}, labState = {}, studentMessage = "" 
 
 function sceneUpdateFromReplyReferences(reply = "", stage = {}, labState = {}) {
   // This is not a teaching rule. It only synchronizes the UI when the model explicitly
-  // mentions an available visual support that is still hidden.
+  // mentions an available visual support that is still hidden. It uses semantic aliases,
+  // not only exact labels, so “反射光/反向延长线/进入眼睛” can open showRay even if the
+  // model did not literally say “光路提示”.
   const allowed = collectAllowedSceneUpdatesForStage(stage);
   const text = String(reply || "");
   const update = {};
@@ -1430,6 +1496,9 @@ function sceneUpdateFromReplyReferences(reply = "", stage = {}, labState = {}) {
     if (!alreadyShown && label && text.includes(label)) {
       update[key] = true;
     }
+  }
+  if (allowed.includes("showRay") && !labState.showRay && textNeedsRaySupport(text)) {
+    update.showRay = true;
   }
   return update;
 }
@@ -1833,10 +1902,12 @@ function physicalBehaviorForMaterial(material = {}, experimentType = "plane_mirr
       mobility: "movable",
       draggable: true,
       canMeasureDistance: true,
-      blocksLineOfSight: true,
+      blocksLineOfSight: false,
+      measurementOnly: true,
       phenomenonRules: [
-        "刻度尺只能用于测量或比较距离。",
-        "刻度尺不能承接或生成像。"
+        "刻度尺只用于 A-B 距离读数和距离比较。",
+        "刻度尺不能承接、遮挡或生成像。",
+        "刻度尺不参与接像失败反馈。"
       ]
     };
   }
@@ -3091,7 +3162,7 @@ app.post("/api/generate-concept-materials", async (req, res) => {
             "禁止输出抽象支架或重复器材，例如：记录板、预测板、模型板、镜后验证探针、镜后参照物标尺、任务卡片、系统面板。",
             "每个器材必须写清楚：名称、作用、交互方式、在哪些任务出现、支持哪些证据、抓取哪些概念。",
             "每个器材必须写清楚 physicalBehavior：mobility, draggable, blocksLineOfSight, canReceiveRealImage, canMeasureDistance, canGenerateImage, phenomenonRules。",
-            "physicalBehavior 必须服从 experimentPhysicsSpec。平面镜实验中，白纸可以遮挡镜中像所在视觉区域，但不能承接或形成真实像；刻度尺只能测量，不能接像；辅助线和光路提示不能改变物理现象。",
+            "physicalBehavior 必须服从 experimentPhysicsSpec。平面镜实验中，白纸可以遮挡镜中像所在视觉区域，但不能承接或形成真实像；刻度尺只作为 A-B 距离读数工具，不能接像，也不应参与接像失败反馈；辅助线和光路提示不能改变物理现象。",
             "如果某个任务需要验证‘像能否被接住’，应使用白纸作为检验工具，但结论必须是白纸上不能形成清晰真实像。",
             "role 写“表现的概念”，例如：虚像、平面镜成像的对称性。",
             "affordance 写“操作”，例如：显示物与像的对称关系和垂直距离关系。",
@@ -4054,6 +4125,551 @@ function shouldForceCompleteFinalStage({ studentMessage = "", safeStageIndex = 0
   return { force: false, reason: "no_concept_overlap" };
 }
 
+
+// ===== Capability-level tutor architecture: experiment world model + claim/evidence verification =====
+// These functions avoid one-off error patches. Each experiment adapter supplies a world model,
+// evidence-operation schema and stage criteria. The tutor model may still reason and express,
+// but stage completion is gated by transferable capability checks.
+const EXPERIMENT_ADAPTERS = {
+  plane_mirror: {
+    experimentType: "plane_mirror",
+    title: "平面镜成像实验",
+    worldModel: {
+      entities: {
+        object: {
+          type: "real_object",
+          region: "in_front_of_mirror",
+          role: "real_light_source_or_reflector"
+        },
+        mirror: {
+          type: "plane_mirror",
+          opticalFunction: "reflect_light",
+          doesNot: ["transmit_real_light_to_back_side"]
+        },
+        virtualImage: {
+          type: "virtual_image",
+          region: "behind_mirror",
+          physicalExistence: false,
+          formedBy: "backward_extension_of_reflected_rays",
+          canBeReceivedOnScreen: false
+        },
+        reflectedRay: {
+          type: "real_light_ray",
+          region: "in_front_of_mirror"
+        },
+        extensionLine: {
+          type: "geometric_construction",
+          region: "behind_mirror",
+          isRealLight: false
+        }
+      },
+      invariants: [
+        {
+          id: "real_light_reflects_at_mirror",
+          statement: "真实光线在镜前到达平面镜后发生反射，再进入眼睛。",
+          requiredForFinalExplanation: true
+        },
+        {
+          id: "mirror_does_not_transmit_real_light_to_virtual_region",
+          statement: "平面镜后方的虚像区域没有真实光线穿过镜面到达那里。",
+          contradictionRelations: ["real_light_passes_through_mirror", "real_light_goes_behind_mirror"]
+        },
+        {
+          id: "virtual_image_is_constructed_by_backward_extension",
+          statement: "镜后像的位置来自反射光反向延长线的几何指向。",
+          requiredForFinalExplanation: true
+        },
+        {
+          id: "virtual_image_cannot_be_received_on_screen",
+          statement: "平面镜虚像不能被白纸或光屏承接为清晰真实像。",
+          contradictionRelations: ["screen_receives_virtual_image"]
+        },
+        {
+          id: "object_image_symmetric_about_mirror",
+          statement: "物体和像关于镜面对称。",
+          requiredForDistanceOrSymmetryStage: true
+        },
+        {
+          id: "object_distance_equals_image_distance",
+          statement: "物距等于像距。",
+          requiredForDistanceOrSymmetryStage: true
+        }
+      ],
+      requiredFinalClaims: [
+        "real_light_reflects_at_mirror",
+        "reflected_light_enters_eye",
+        "backward_extension_indicates_virtual_image",
+        "virtual_image_is_behind_mirror"
+      ]
+    },
+    evidenceOperations: [
+      {
+        id: "measure_object_image_distance",
+        operationType: "measurement",
+        requiredTool: "draggable_ruler",
+        sceneUpdates: ["measurementMode", "showRuler"],
+        stageTextPatterns: ["测量", "物距", "像距", "距离", "等距", "刻度尺"],
+        targetEvidence: "学生通过拖动距离尺 A/B 两端分别测量物距和像距，并把自己读到的数字或比较结论说出来。系统不要求也不保存两组 measurementRecords。",
+        completionRules: [
+          "manual_distance_tool_visible",
+          "student_reads_or_reports_distance",
+          "student_compares_object_image_distance"
+        ]
+      },
+      {
+        id: "inspect_symmetry_relation",
+        operationType: "visual_relation_inspection",
+        requiredTool: "symmetry_overlay",
+        sceneUpdates: ["showSymmetryLine"],
+        stageTextPatterns: ["对称", "对应", "垂直", "位置关系"],
+        targetEvidence: "学生观察物体和像关于镜面的对应关系。",
+        completionRules: ["visual_support_opened", "student_described_relation"]
+      },
+      {
+        id: "inspect_reflection_path",
+        operationType: "mechanism_visualization",
+        requiredTool: "ray_overlay",
+        sceneUpdates: ["showRay"],
+        stageTextPatterns: ["光路", "反射", "眼睛", "反向延长线", "虚像"],
+        targetEvidence: "学生区分真实反射光路和反向延长线的几何构造。",
+        completionRules: ["visual_support_opened", "student_explained_mechanism"]
+      }
+    ],
+    reportTemplate: {
+      requiredSections: ["learningGoal", "completedTasks", "observedEvidence", "studentConclusions", "coreConceptsLearned", "finalExplanation", "teacherFeedback"]
+    }
+  }
+};
+
+function getExperimentAdapter(experimentType = "plane_mirror") {
+  return EXPERIMENT_ADAPTERS[experimentType] || {
+    experimentType,
+    title: "通用虚拟实验",
+    worldModel: { entities: {}, invariants: [], requiredFinalClaims: [] },
+    evidenceOperations: [],
+    reportTemplate: { requiredSections: [] }
+  };
+}
+
+function buildExperimentWorldModel({ experimentType = "plane_mirror", labState = {}, currentStage = {}, tutorState = {} } = {}) {
+  const adapter = getExperimentAdapter(experimentType);
+  return {
+    experimentType: adapter.experimentType,
+    title: adapter.title,
+    worldModel: adapter.worldModel,
+    currentObservableState: {
+      objectDistance: labState.objectDistance,
+      imageDistance: labState.imageDistance,
+      distancesEqual: Number(labState.objectDistance) === Number(labState.imageDistance),
+      objectX: labState.objectX,
+      imageX: labState.imageX,
+      mirrorX: labState.mirrorX,
+      showRay: Boolean(labState.showRay),
+      showSymmetryLine: Boolean(labState.showSymmetryLine),
+      measurementMode: Boolean(labState.measurementMode),
+      measurementStep: labState.measurementStep || "idle",
+      measurementRecords: labState.measurementRecords || null,
+      manualMeasurement: labState.manualMeasurement || null,
+      ruler: labState.ruler || null
+    },
+    currentStage: {
+      title: currentStage?.stageName || currentStage?.title || "",
+      task: currentStage?.experimentTask || currentStage?.inquiryTask || currentStage?.studentAction || "",
+      expectedThinking: currentStage?.expectedStudentThinkingBehavior || currentStage?.advanceCondition || ""
+    },
+    instructionForModel: "先用这个实验世界模型理解学生说法，再决定教学策略；不要把实验现象交给模型自由想象。"
+  };
+}
+
+function relationPatternsForAdapter(adapter = getExperimentAdapter("plane_mirror")) {
+  if (adapter.experimentType !== "plane_mirror") return [];
+  return [
+    {
+      relation: "real_light_passes_through_mirror",
+      subject: "real_light",
+      object: "mirror",
+      evidence: [/光.*(透过|穿过|通过).*镜/u, /(透过|穿过|通过).*镜.*光/u, /光.*到.*镜后/u],
+      explanation: "真实光线不应被表述为穿过平面镜进入镜后区域。"
+    },
+    {
+      relation: "real_light_goes_behind_mirror",
+      subject: "real_light",
+      object: "behind_mirror",
+      evidence: [/真实光线.*镜后/u, /镜后.*真实光线/u, /光线.*镜后.*(会聚|形成|到达)/u],
+      explanation: "镜后位置对应反向延长线，不是真实光线会聚区域。"
+    },
+    {
+      relation: "screen_receives_virtual_image",
+      subject: "paper_or_screen",
+      object: "virtual_image",
+      evidence: [/(白纸|光屏|纸).*接(住|到).*像/u, /(承接|接住).*平面镜.*像/u],
+      explanation: "平面镜成的是虚像，不能在白纸或光屏上承接为真实像。"
+    },
+    {
+      relation: "real_light_reflects_at_mirror",
+      subject: "real_light",
+      object: "mirror",
+      evidence: [/反射/u, /镜面.*反射/u],
+      positive: true
+    },
+    {
+      relation: "reflected_light_enters_eye",
+      subject: "reflected_light",
+      object: "eye",
+      evidence: [/进入.*(眼|眼睛)/u, /(眼|眼睛).*看到/u],
+      positive: true
+    },
+    {
+      relation: "backward_extension_indicates_virtual_image",
+      subject: "backward_extension",
+      object: "virtual_image_position",
+      evidence: [/反向延长线/u, /延长线.*(镜后|像)/u],
+      positive: true
+    },
+    {
+      relation: "virtual_image_is_behind_mirror",
+      subject: "virtual_image",
+      object: "behind_mirror",
+      evidence: [/像.*镜后/u, /镜后.*像/u, /虚像/u],
+      positive: true
+    },
+    {
+      relation: "object_distance_equals_image_distance",
+      subject: "object_image_distance",
+      object: "mirror",
+      evidence: [/物距.*像距.*(相等|一样|相同)/u, /(像距|物距).*(相等|一样|相同)/u, /等距/u],
+      positive: true
+    },
+    {
+      relation: "object_image_symmetric_about_mirror",
+      subject: "object_and_image",
+      object: "mirror",
+      evidence: [/对称/u, /关于镜面/u, /对应/u],
+      positive: true
+    }
+  ];
+}
+
+function extractStudentClaims({ studentMessage = "", experimentType = "plane_mirror" } = {}) {
+  const text = String(studentMessage || "").trim();
+  if (!text || text === "__OPENING__") return { claims: [], extractionMode: "empty" };
+  const adapter = getExperimentAdapter(experimentType);
+  const claims = [];
+  for (const pattern of relationPatternsForAdapter(adapter)) {
+    const matched = (pattern.evidence || []).some((regex) => regex.test(text));
+    if (matched) {
+      claims.push({
+        subject: pattern.subject,
+        relation: pattern.relation,
+        object: pattern.object,
+        modality: pattern.positive ? "asserted" : "problematic_assertion",
+        confidence: 0.74,
+        rawText: text,
+        explanation: pattern.explanation || ""
+      });
+    }
+  }
+  return {
+    claims,
+    extractionMode: "adapter_relation_patterns",
+    note: "学生自然语言先转成科学主张，再与实验世界模型比对；不是直接关键词判分。"
+  };
+}
+
+function checkPhysicsConsistency({ experimentWorldModel = {}, studentClaims = {} } = {}) {
+  const invariants = experimentWorldModel?.worldModel?.invariants || [];
+  const claims = studentClaims?.claims || [];
+  const contradictions = [];
+  const satisfiedClaims = [];
+  for (const claim of claims) {
+    const relatedInvariant = invariants.find((invariant) => (invariant.contradictionRelations || []).includes(claim.relation));
+    if (relatedInvariant) {
+      contradictions.push({
+        invariantId: relatedInvariant.id,
+        invariant: relatedInvariant.statement,
+        claim,
+        correctionTarget: claim.explanation || relatedInvariant.statement
+      });
+    }
+    if (claim.modality === "asserted") satisfiedClaims.push(claim.relation);
+  }
+  const requiredFinalClaims = experimentWorldModel?.worldModel?.requiredFinalClaims || [];
+  const missingRequiredFinalClaims = requiredFinalClaims.filter((relation) => !satisfiedClaims.includes(relation));
+  return {
+    ok: contradictions.length === 0,
+    contradictions,
+    satisfiedClaims: uniqueStrings(satisfiedClaims, 20),
+    missingRequiredFinalClaims,
+    instructionForModel: contradictions.length
+      ? "学生主张与实验世界模型冲突时，应先帮助学生重述机制，不能直接推进或生成报告。"
+      : "未发现与实验世界模型冲突的学生主张。"
+  };
+}
+
+function stageTextForCapability(stage = {}) {
+  return compactText(
+    stage?.title,
+    stage?.stageName,
+    stage?.pedagogicalMove,
+    stage?.experimentTask,
+    stage?.inquiryTask,
+    stage?.studentAction,
+    stage?.tutorAction,
+    stage?.advanceCondition,
+    stage?.expectedStudentThinkingBehavior,
+    stage?.allowedSceneUpdates,
+    stage?.requiredMaterials,
+    stage?.targetConcepts
+  );
+}
+
+function relevantEvidenceOperations({ experimentType = "plane_mirror", currentStage = {}, tutorState = {} } = {}) {
+  const adapter = getExperimentAdapter(experimentType);
+  const text = stageTextForCapability(currentStage);
+  return (adapter.evidenceOperations || []).filter((operation) => {
+    const sceneMatch = (operation.sceneUpdates || []).some((key) => (currentStage.allowedSceneUpdates || []).includes(key));
+    const textMatch = (operation.stageTextPatterns || []).some((kw) => text.includes(kw));
+    const materialMatch = (tutorState?.materials?.currentActive || []).some((m) => {
+      const mText = compactText(m.id, m.name, m.kind, m.role, m.affordance);
+      return mText.includes(operation.requiredTool) || mText.includes("刻度尺") && operation.requiredTool === "draggable_ruler";
+    });
+    return sceneMatch || textMatch || materialMatch;
+  });
+}
+
+function normalizeMeasurementRecords(records = {}) {
+  if (!records || typeof records !== "object") return { trials: [] };
+  if (Array.isArray(records.trials)) {
+    return { trials: records.trials.filter((trial) => trial && typeof trial === "object") };
+  }
+  const trials = [];
+  if (records.first) trials.push({ trialId: "first", ...(records.first || {}) });
+  if (records.second) trials.push({ trialId: "second", ...(records.second || {}) });
+  return { trials };
+}
+
+function trialHasObjectAndImageDistance(trial = {}) {
+  return Number.isFinite(Number(trial.objectDistance)) && Number.isFinite(Number(trial.imageDistance));
+}
+
+function studentReportsManualDistanceEvidence(text = "") {
+  const source = String(text || "");
+  const hasDistanceTerm = /物距|像距|距离|A.?B|读数|刻度尺|尺|测量|等距/.test(source);
+  const hasNumber = /\d+(?:\.\d+)?\s*(?:px|像素|厘米|cm|格)?/i.test(source);
+  const hasEquality = /相等|一样|相同|差不多|接近|等距|都是|同样/.test(source);
+  return Boolean(hasDistanceTerm && (hasNumber || hasEquality));
+}
+
+function manualMeasurementToolVisible(labState = {}) {
+  return Boolean(
+    labState.measurementMode === true ||
+    labState.showRuler === true ||
+    labState.showDistance === true ||
+    labState.manualMeasurement?.toolVisible === true ||
+    labState.ruler?.manualReadout === true ||
+    Number.isFinite(Number(labState.ruler?.measuredLength))
+  );
+}
+
+function assessMeasurementOperation({ labState = {}, operation = {}, studentMessage = "" } = {}) {
+  const records = normalizeMeasurementRecords(labState.measurementRecords);
+  const toolVisible = manualMeasurementToolVisible(labState);
+  const measuredLength = Number(labState.ruler?.measuredLength ?? labState.manualMeasurement?.measuredLength);
+  const hasToolReadout = Number.isFinite(measuredLength) && measuredLength > 0;
+  const studentReported = studentReportsManualDistanceEvidence(studentMessage);
+
+  // 现在的测量工具是“学生手动读数”模式：系统只提供可拖动 A/B 距离尺，
+  // 不再保存第一组/第二组 measurementRecords，也不要求点击记录按钮。
+  // 因此 operationEvidence 的职责只确认“工具是否可用”；是否真正比较出规律由大模型根据学生回答判断。
+  const ok = toolVisible;
+  const missing = [];
+  if (!toolVisible) missing.push("需要先打开可拖动 A/B 距离尺");
+
+  return {
+    operationId: operation.id,
+    operationType: operation.operationType,
+    targetEvidence: operation.targetEvidence,
+    ok,
+    requiresOperation: true,
+    completion: {
+      mode: "manual_distance_readout_no_system_record",
+      toolVisible,
+      measuredLength: hasToolReadout ? Math.round(measuredLength) : null,
+      studentReported,
+      recordsIgnored: true,
+      records
+    },
+    missing,
+    studentFacingNextAction: ok
+      ? (studentReported
+          ? "你已经报告了测量读数或比较结论。现在可以用这些读数说明物距和像距的关系。"
+          : "请用 A/B 距离尺分别测量物体到镜面、镜面到像的距离，然后把你读到的两个数字或比较结果告诉我。")
+      : "请先打开当前阶段的可拖动 A/B 距离尺，再拖动两端完成测量。"
+  };
+}
+
+function measurementNextActionMessage(step = "manual_readout") {
+  return "请用 A/B 距离尺分别测量物体到镜面、镜面到像的距离。系统不会自动记录数据，你只需要把自己读到的数字或比较结果告诉 AI 导师。";
+}
+
+
+function shouldRequireAllEvidenceOperations(stageText = "", assessments = []) {
+  const text = String(stageText || "");
+  if (assessments.length <= 1) return true;
+  // 默认把同一阶段中的“测量 / 对称线 / 验证物体 / 光路”视为可替代证据支架，
+  // 只有路线文本明确要求“全部/同时/依次完成”时才要求全部满足。
+  return /全部|都要|都需|同时|依次|分别完成|逐一|所有|每个|两项都|三项都/.test(text);
+}
+
+function assessEvidenceOperations({ experimentType = "plane_mirror", labState = {}, currentStage = {}, tutorState = {}, studentMessage = "" } = {}) {
+  const operations = relevantEvidenceOperations({ experimentType, currentStage, tutorState });
+  const assessments = operations.map((operation) => {
+    if (operation.operationType === "measurement") return assessMeasurementOperation({ labState, operation, studentMessage });
+    const supportShown = (operation.sceneUpdates || []).some((key) => labState[key] === true);
+    return {
+      operationId: operation.id,
+      operationType: operation.operationType,
+      targetEvidence: operation.targetEvidence,
+      ok: supportShown,
+      requiresOperation: true,
+      completion: { supportShown },
+      missing: supportShown ? [] : [`需要先打开或使用：${(operation.sceneUpdates || []).join("、")}`],
+      studentFacingNextAction: supportShown ? "请用刚才看到的证据说明你的判断。" : `请先使用当前阶段提供的实验辅助：${(operation.sceneUpdates || []).join("、")}。`
+    };
+  });
+  const stageText = stageTextForCapability(currentStage);
+  const satisfiedOperations = assessments.filter((item) => item.ok);
+  const requiresAll = shouldRequireAllEvidenceOperations(stageText, assessments);
+  const ok = assessments.length === 0 || (requiresAll
+    ? satisfiedOperations.length === assessments.length
+    : satisfiedOperations.length > 0);
+  const firstMissing = assessments.find((item) => !item.ok);
+  return {
+    requiresOperation: assessments.length > 0,
+    evidenceCombinationMode: requiresAll ? "all_required" : "any_sufficient",
+    ok,
+    operations: assessments,
+    satisfiedOperations,
+    missing: ok ? [] : assessments.flatMap((item) => item.missing || []),
+    nextAction: ok
+      ? "当前阶段已经有可用的操作证据支架。请根据学生自己的观察、读数或解释判断是否推进。"
+      : firstMissing?.studentFacingNextAction || "当前阶段不需要额外操作证据。",
+    instructionForModel: "阶段推进要看学生是否形成可解释的证据链。若当前阶段列出多个实验辅助，除非路线明确写着必须全部完成，否则任一合适证据支架满足即可继续；不要因为未打开其他可替代辅助而卡住。手动测量模式下系统不保存 measurementRecords；如果距离尺已显示，并且学生报告了测量读数、数量比较或等距结论，可将其视为有效证据；不要要求点击记录按钮或补 measurementRecords。"
+  };
+}
+
+
+function stageSemanticEvidenceMatches({ studentMessage = "", currentStage = {}, evidenceOperationAssessment = {}, physicsConsistency = {}, stageAssessment = {} } = {}) {
+  const text = String(studentMessage || "").trim();
+  if (!text || text === "__OPENING__") return { ok: false, reason: "empty_or_opening" };
+  if (physicsConsistency && physicsConsistency.ok === false) return { ok: false, reason: "physics_inconsistent" };
+  const stageText = stageTextForCapability(currentStage);
+  const merged = `${stageText} ${text}`;
+  const hasGeneralEvidenceLanguage = /观察到|看到|发现|说明|所以|因此|比较|证据|结果|支持|不支持|相等|一样|对应|对称|虚像|反射|光路|眼睛|反向延长线|镜后/.test(text);
+  const hasModelPositiveSignal = Boolean(
+    stageAssessment?.requiredBehavioursCompleted ||
+    stageAssessment?.conceptRelevantExpressionFound ||
+    stageAssessment?.evidenceUsedInExplanation
+  );
+  const reportsMeasurement = studentReportsManualDistanceEvidence(text);
+  const satisfiedMeasurement = (evidenceOperationAssessment?.satisfiedOperations || evidenceOperationAssessment?.operations || [])
+    .some((op) => op?.operationType === "measurement" && op?.ok);
+  if (/物距|像距|距离|等距|测量|刻度尺|A.?B/.test(stageText) && satisfiedMeasurement && reportsMeasurement) {
+    return { ok: true, reason: "manual_measurement_student_reported" };
+  }
+  if (/对称|对应|位置关系/.test(merged) && /对称|对应|两边|关于镜面|相等|一样/.test(text)) {
+    return { ok: true, reason: "symmetry_or_relation_expressed" };
+  }
+  if (/光路|反射|眼睛|反向延长线|虚像|镜后/.test(merged) && /反射|眼睛|反向延长线|虚像|镜后|看起来|不是实物/.test(text)) {
+    return { ok: true, reason: "mechanism_explanation_expressed" };
+  }
+  if (evidenceOperationAssessment?.ok && looksLikeSubstantiveStudentAnswer(text) && (hasGeneralEvidenceLanguage || hasModelPositiveSignal)) {
+    return { ok: true, reason: "operation_satisfied_and_substantive_answer" };
+  }
+  if (!evidenceOperationAssessment?.requiresOperation && looksLikeSubstantiveStudentAnswer(text) && (hasGeneralEvidenceLanguage || hasModelPositiveSignal)) {
+    return { ok: true, reason: "substantive_non_operation_stage_answer" };
+  }
+  return { ok: false, reason: "semantic_evidence_not_enough" };
+}
+
+function shouldBridgeStageAdvance({ studentMessage = "", currentStage = {}, evidenceOperationAssessment = {}, physicsConsistency = {}, stageAssessment = {}, safeStageIndex = 0, roadmap = [] } = {}) {
+  if (studentMessage === "__OPENING__") return { force: false, reason: "opening_turn" };
+  if (stageAssessment?.canAdvance) return { force: false, reason: "model_already_allows_advance" };
+  if (physicsConsistency && physicsConsistency.ok === false) return { force: false, reason: "physics_gate_blocked" };
+  const maxStageIndex = Math.max((roadmap || []).length - 1, 0);
+  if (safeStageIndex >= maxStageIndex) return { force: false, reason: "final_stage_has_own_completion_logic" };
+  if (evidenceOperationAssessment?.requiresOperation && !evidenceOperationAssessment?.ok) {
+    return { force: false, reason: "operation_evidence_not_satisfied" };
+  }
+  const semantic = stageSemanticEvidenceMatches({ studentMessage, currentStage, evidenceOperationAssessment, physicsConsistency, stageAssessment });
+  return semantic.ok
+    ? { force: true, reason: `semantic_bridge:${semantic.reason}` }
+    : { force: false, reason: semantic.reason };
+}
+
+function buildStageCompletionCapabilityGate({ studentMessage = "", currentStage = {}, route = {}, physicsConsistency = {}, evidenceOperationAssessment = {} } = {}) {
+  const blockers = [];
+  if (studentMessage === "__OPENING__") blockers.push({ type: "opening_turn", message: "开场轮不能推进阶段。" });
+  if (physicsConsistency && physicsConsistency.ok === false) {
+    blockers.push({
+      type: "physics_consistency",
+      message: physicsConsistency.contradictions?.[0]?.correctionTarget || "学生解释与实验世界模型冲突。",
+      policy: "correct_contradiction"
+    });
+  }
+  if (evidenceOperationAssessment?.requiresOperation && !evidenceOperationAssessment.ok) {
+    blockers.push({
+      type: "operation_evidence",
+      message: evidenceOperationAssessment.nextAction || "需要先完成实验操作证据链。",
+      policy: "request_operation"
+    });
+  }
+  return {
+    ok: blockers.length === 0,
+    blockers,
+    completionRule: "manualMeasurement.toolVisible && physicsConsistency.ok && modelStageAssessment.canAdvance",
+    currentStage: currentStage?.stageName || currentStage?.title || "",
+    isFinalStage: Boolean(route?.isFinalStage)
+  };
+}
+
+function capabilityResponseFromGate(gate = {}) {
+  const blocker = (gate.blockers || [])[0];
+  if (!blocker) return "";
+  if (blocker.policy === "correct_contradiction") {
+    return `你已经在尝试解释机制了，但这里有一个关系需要先修正：${blocker.message} 请把“真实光线怎样传播”和“像的位置怎样判断”分开再说一遍。`;
+  }
+  if (blocker.policy === "request_operation") return blocker.message;
+  return blocker.message || "这一步还需要补充证据后再继续。";
+}
+
+function buildReportState({ report = null, sessionStatus = "in_progress", formats = ["html", "json"] } = {}) {
+  const ready = Boolean(report) || sessionStatus === "completed";
+  return {
+    ready,
+    generatedAt: ready ? new Date().toISOString() : null,
+    formats,
+    report: report || null
+  };
+}
+
+function normalizeTutorHttpBodyReportState(body = {}) {
+  const report = body?.experimentReport || body?.report || body?.reportState?.report || null;
+  const sessionStatus = body?.sessionStatus || (report ? "completed" : "in_progress");
+  const reportState = body?.reportState && typeof body.reportState === "object"
+    ? { ...buildReportState({ report, sessionStatus }), ...body.reportState, report }
+    : buildReportState({ report, sessionStatus });
+  return {
+    ...body,
+    experimentReport: report,
+    report,
+    reportState,
+    finalReportReady: Boolean(reportState.ready),
+    exportReady: Boolean(reportState.ready),
+    sessionStatus: reportState.ready ? "completed" : sessionStatus
+  };
+}
+
 function emptyExperimentReport({ experimentTitle = "", roadmap = [], learnerMemory = {}, conceptStrategy = null } = {}) {
   const memory = normalizeLearnerMemory(learnerMemory);
   return {
@@ -4187,7 +4803,8 @@ function normalizeTutorDecision(raw = {}, fallback = {}) {
   };
 }
 
-app.post("/api/tutor", async (req, res) => {
+async function runLegacyTutorLogicImplementation(reqBody = {}) {
+  const req = { body: reqBody || {} };
   const {
     sessionId = "default",
     studentMessage = "",
@@ -4202,20 +4819,23 @@ app.post("/api/tutor", async (req, res) => {
   } = req.body || {};
 
   if (!studentMessage.trim()) {
-    return res.status(400).json({ ok: false, error: "studentMessage is required." });
+    return { statusCode: 400, body: { ok: false, error: "studentMessage is required." } };
   }
 
   const storedSessionStatus = sessionStatuses.get(sessionId) || "in_progress";
   const currentSessionStatus = requestedSessionStatus || storedSessionStatus;
   if (currentSessionStatus === "completed" && studentMessage !== "__OPENING__") {
     const report = sessionReports.get(sessionId) || null;
-    return res.json({
+    return { statusCode: 200, body: {
       ok: true,
       source: "session-completed",
       reply: report ? "本次实验已经完成。你可以查看下面的实验报告，也可以重新开始一次实验。" : "本次实验已经完成。",
       sessionStatus: "completed",
       finalReportReady: Boolean(report),
+      exportReady: Boolean(report),
       experimentReport: report,
+      report,
+      reportState: buildReportState({ report, sessionStatus: "completed" }),
       currentStageIndex,
       stageProgress: {
         currentStageIndex,
@@ -4227,7 +4847,7 @@ app.post("/api/tutor", async (req, res) => {
       },
       sceneUpdate: {},
       roadmap: normaliseRoadmap(rawRoadmap)
-    });
+    } };
   }
 
   let roadmap = normaliseRoadmap(rawRoadmap);
@@ -4283,22 +4903,54 @@ app.post("/api/tutor", async (req, res) => {
   }, null, 2));
   console.log("==========================\n");
 
+  const visualSupportPlan = visualSupportPlanForStage({ currentStage, stage: currentStage, labState, tutorState });
+  const experimentTypeForTutor = labState?.experiment || MIRROR_SCHEMA.experimentType;
+  const experimentWorldModel = buildExperimentWorldModel({
+    experimentType: experimentTypeForTutor,
+    labState,
+    currentStage,
+    tutorState
+  });
+  const studentClaims = extractStudentClaims({
+    studentMessage,
+    experimentType: experimentTypeForTutor
+  });
+  const physicsConsistency = checkPhysicsConsistency({
+    experimentWorldModel,
+    studentClaims
+  });
+  const evidenceOperationAssessment = assessEvidenceOperations({
+    experimentType: experimentTypeForTutor,
+    labState,
+    currentStage,
+    tutorState,
+    studentMessage
+  });
+  const capabilityStageGatePreview = buildStageCompletionCapabilityGate({
+    studentMessage,
+    currentStage,
+    route: { isFinalStage: safeStageIndex >= Math.max(roadmap.length - 1, 0) },
+    physicsConsistency,
+    evidenceOperationAssessment
+  });
+
   if (!client) {
     const fallback = fallbackTutorReply({ studentMessage, roadmap, currentStageIndex: safeStageIndex, labState });
-    return res.json({
+    return { statusCode: 200, body: {
       ok: true,
       source: "fallback",
       roadmap,
       currentStageIndex: safeStageIndex,
       sessionStatus: currentSessionStatus,
       finalReportReady: false,
+      exportReady: false,
       experimentReport: null,
-      debug: { tutorState },
+      report: null,
+      reportState: buildReportState({ report: null, sessionStatus: currentSessionStatus }),
+      debug: { tutorState, experimentWorldModel, studentClaims, physicsConsistency, evidenceOperationAssessment, capabilityStageGatePreview },
       ...fallback
-    });
+    } };
   }
-
-  const visualSupportPlan = visualSupportPlanForStage({ currentStage, stage: currentStage, labState, tutorState });
 
   const tutorContextForModel = {
     role: "context_orchestrator_output",
@@ -4325,6 +4977,11 @@ app.post("/api/tutor", async (req, res) => {
       activeMaterials: tutorState.materials?.currentActive || [],
       allowedActions: tutorState.controller?.allowedActions || tutorState.lab.allowedActions || [],
       visualSupportPlan,
+      experimentWorldModel,
+      studentClaims,
+      physicsConsistency,
+      evidenceOperationAssessment,
+      capabilityStageGatePreview,
       phenomena: tutorState.phenomena,
       labState
     },
@@ -4353,11 +5010,13 @@ app.post("/api/tutor", async (req, res) => {
         summaryForNextTurn: "string: 给下一轮导师看的极简记忆摘要"
       },
       stageAssessment: {
-        requiredBehavioursCompleted: "boolean: 学生是否完成当前阶段要求的实验行为/观察行为，由你根据 currentStage 和上下文判断",
+        requiredBehavioursCompleted: "boolean: 学生是否完成当前阶段要求的实验行为/观察行为，由你根据 currentStage、EvidenceOperationAssessment 和上下文判断",
         conceptRelevantExpressionFound: "boolean: 学生是否说出了与当前阶段核心概念相关的信息",
         evidenceUsedInExplanation: "boolean: 学生是否把实验现象/证据用于解释，而不只是空泛表态",
-        canAdvance: "boolean: 只有当前三项足够支持阶段目标时才 true；__OPENING__ 必须 false",
-        missingReason: "string: 如果不能推进，还缺什么",
+        physicsConsistent: "boolean: 学生科学主张是否与 experimentWorldModel.invariants 一致；若 physicsConsistency.ok=false 则必须 false",
+        operationEvidenceSatisfied: "boolean: 如果 evidenceOperationAssessment.requiresOperation=true，是否已经完成对应操作证据链",
+        canAdvance: "boolean: 只有当前三项足够支持阶段目标，且 physicsConsistency.ok=true，且 evidenceOperationAssessment.ok=true 时才 true；__OPENING__ 必须 false",
+        missingReason: "string: 如果不能推进，还缺什么，优先说明缺少的操作证据或待修正的科学主张",
         reasoning: "string: 简短说明判断依据，不要暴露给学生"
       },
       dialoguePlanning: {
@@ -4394,6 +5053,10 @@ app.post("/api/tutor", async (req, res) => {
             "你是一个可泛化的 AI 科学思维导师，不是某一个实验的规则脚本。",
             "后端会提供 tutorContextForModel，其中包含当前实验路线、核心概念、器材能力、实验现象、学生历史和学生学习记忆。",
             "你的核心任务不是套模板，而是先理解学生当前状态，再决定下一句怎样引导。",
+            "你必须读取 experimentContext.experimentWorldModel：它描述当前实验的实体、物理不变量和证据结构。不要凭常识编造实验中不存在的现象。",
+            "你必须读取 experimentContext.studentClaims、physicsConsistency 和 evidenceOperationAssessment：学生自然语言先被转成科学主张，再与实验世界模型和操作证据链比较。",
+            "如果 physicsConsistency.ok=false，不能判定阶段完成；请围绕冲突主张帮助学生重述科学机制，而不是直接给标准答案。",
+            "如果 evidenceOperationAssessment.requiresOperation=true 且 ok=false，请先确认测量工具或可视化支架是否已经显示。若 evidenceCombinationMode=any_sufficient，当前阶段的多个辅助是可替代证据来源，不要因为其他辅助没打开就卡住。手动测量模式不保存 measurementRecords，也没有记录按钮；不要要求学生补系统记录。若距离尺已显示且学生报告了物距/像距读数或等距比较结论，可以把学生报告作为证据继续推进。",
             "不要把任何特定实验行为写成固定套路；具体要观察、操作、比较、解释什么，必须从 currentStage、tutorState.task、tutorState.concept、activeMaterials、allowedActions、phenomena 和 learnerMemory 中推断。",
             "你必须先更新学生学习记忆：学生已经做过什么、观察到什么、说过哪些核心概念相关表达、哪些问题已经回答过、是否困惑或烦躁。",
             "你必须根据当前阶段要求判断是否推进：只有当学生完成该阶段要求的实验行为/观察行为，并说出了与本阶段核心概念相关的信息，且能把证据用于解释时，stageAssessment.canAdvance 才能为 true。",
@@ -4435,14 +5098,70 @@ app.post("/api/tutor", async (req, res) => {
       rawConceptPackage,
       tutorState
     });
-    if (finalCompletionDecision.force) {
+
+    const capabilityStageGate = buildStageCompletionCapabilityGate({
+      studentMessage,
+      currentStage,
+      route: { isFinalStage: safeStageIndex >= Math.max(roadmap.length - 1, 0) },
+      physicsConsistency,
+      evidenceOperationAssessment
+    });
+
+    const bridgeAdvanceDecision = shouldBridgeStageAdvance({
+      studentMessage,
+      currentStage,
+      evidenceOperationAssessment,
+      physicsConsistency,
+      stageAssessment,
+      safeStageIndex,
+      roadmap
+    });
+
+    if (bridgeAdvanceDecision.force && capabilityStageGate.ok) {
       stageAssessment.requiredBehavioursCompleted = true;
       stageAssessment.conceptRelevantExpressionFound = true;
       stageAssessment.evidenceUsedInExplanation = true;
+      stageAssessment.physicsConsistent = true;
+      stageAssessment.operationEvidenceSatisfied = true;
+      stageAssessment.canAdvance = true;
+      stageAssessment.reasoning = `${stageAssessment.reasoning || ""}；能力层语义推进桥：${bridgeAdvanceDecision.reason}`.trim();
+      decision.dialoguePlanning.primaryDialogueIntent = "advance_stage";
+      decision.dialoguePlanning.nextTutorGoal = "学生已经给出足够证据或解释，可以进入下一阶段。";
+    }
+
+    if (finalCompletionDecision.force && capabilityStageGate.ok) {
+      stageAssessment.requiredBehavioursCompleted = true;
+      stageAssessment.conceptRelevantExpressionFound = true;
+      stageAssessment.evidenceUsedInExplanation = true;
+      stageAssessment.physicsConsistent = true;
+      stageAssessment.operationEvidenceSatisfied = true;
       stageAssessment.canAdvance = true;
       stageAssessment.reasoning = `${stageAssessment.reasoning || ""}；后端最终阶段路由判断：${finalCompletionDecision.reason}`.trim();
+    } else if (!capabilityStageGate.ok) {
+      stageAssessment.canAdvance = false;
+      stageAssessment.physicsConsistent = physicsConsistency.ok;
+      stageAssessment.operationEvidenceSatisfied = evidenceOperationAssessment.ok;
+      if (capabilityStageGate.blockers.some((b) => b.type === "operation_evidence")) {
+        stageAssessment.requiredBehavioursCompleted = false;
+      }
+      stageAssessment.missingReason = capabilityStageGate.blockers.map((b) => b.message).join("；") || stageAssessment.missingReason;
+      stageAssessment.reasoning = `${stageAssessment.reasoning || ""}；能力层阶段门控：${stageAssessment.missingReason}`.trim();
+      if (finalCompletionDecision.force) {
+        finalCompletionDecision.force = false;
+        finalCompletionDecision.reason = `capability_gate_blocked:${stageAssessment.missingReason}`;
+      }
+      const gateReply = capabilityResponseFromGate(capabilityStageGate);
+      if (gateReply && Boolean(decision.stageAssessment?.canAdvance)) {
+        decision.reply = gateReply;
+        decision.dialoguePlanning.primaryDialogueIntent = capabilityStageGate.blockers[0]?.policy || "guide_experiment_action";
+        decision.dialoguePlanning.nextTutorGoal = capabilityStageGate.blockers[0]?.message || decision.dialoguePlanning.nextTutorGoal;
+      }
+    } else {
+      stageAssessment.physicsConsistent = true;
+      stageAssessment.operationEvidenceSatisfied = true;
     }
-    const modelCanAdvance = studentMessage !== "__OPENING__" && (Boolean(stageAssessment.canAdvance) || finalCompletionDecision.force);
+
+    const modelCanAdvance = studentMessage !== "__OPENING__" && capabilityStageGate.ok && (Boolean(stageAssessment.canAdvance) || finalCompletionDecision.force);
     const routeDecision = routeAfterStageAssessment({
       canAdvance: modelCanAdvance,
       safeStageIndex,
@@ -4542,19 +5261,27 @@ app.post("/api/tutor", async (req, res) => {
     console.log(finalStudentReply);
     console.log("=====================================\n");
 
+    const sceneUpdateBeforeNormalise = {
+      ...groundedReply.sceneUpdate,
+      ...(collectAllowedSceneUpdatesForStage(stageForScene).includes("showRay") && !labState.showRay && (stageNeedsRaySupport(stageForScene, finalStudentReply) || textNeedsRaySupport(finalStudentReply)) ? { showRay: true } : {})
+    };
+
     const result = {
       reply: finalStudentReply,
       dialogueMove: decision.dialoguePlanning.primaryDialogueIntent || currentStage.dialogueMove,
       thinkingGoal: decision.dialoguePlanning.nextTutorGoal || currentStage.thinkingGoal || "",
       stageProgress: normalisedStageProgress,
-      sceneUpdate: normaliseSceneUpdate(groundedReply.sceneUpdate, collectAllowedSceneUpdatesForStage(stageForScene).length ? collectAllowedSceneUpdatesForStage(stageForScene) : (currentStage.allowedSceneUpdates || [])),
+      sceneUpdate: normaliseSceneUpdate(sceneUpdateBeforeNormalise, collectAllowedSceneUpdatesForStage(stageForScene).length ? collectAllowedSceneUpdatesForStage(stageForScene) : (currentStage.allowedSceneUpdates || [])),
       pedagogicalReason: decision.pedagogicalReason || decision.dialoguePlanning.whyThisIntent || "",
       learnerMemory: updatedLearnerMemory,
       stageAssessment: decision.stageAssessment,
       dialoguePlanning: decision.dialoguePlanning,
       sessionStatus: sessionStatusForResponse,
       finalReportReady: Boolean(experimentReport),
-      experimentReport
+      exportReady: Boolean(experimentReport),
+      experimentReport,
+      report: experimentReport,
+      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse })
     };
 
     saveLog(sessionId, {
@@ -4598,14 +5325,17 @@ app.post("/api/tutor", async (req, res) => {
       }
     });
 
-    res.json({
+    return { statusCode: 200, body: {
       ok: true,
       source: parsed ? "openai-chat-completions" : "fallback-parse",
       roadmap,
       currentStageIndex: normalisedStageProgress.nextStageIndex,
       sessionStatus: sessionStatusForResponse,
       finalReportReady: Boolean(experimentReport),
+      exportReady: Boolean(experimentReport),
       experimentReport,
+      report: experimentReport,
+      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse }),
       debug: {
         model: MODEL,
         baseURL: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
@@ -4616,15 +5346,68 @@ app.post("/api/tutor", async (req, res) => {
         tutorState,
         visualSupportPlan,
         learnerMemory: updatedLearnerMemory,
+        experimentWorldModel,
+        studentClaims,
+        physicsConsistency,
+        evidenceOperationAssessment,
+        capabilityStageGate,
         finalCompletionDecision,
+        bridgeAdvanceDecision,
         modelDecision: { stageAssessment: decision.stageAssessment, dialoguePlanning: decision.dialoguePlanning }
       },
       ...result
-    });
+    } };
   } catch (error) {
     console.error("[tutor error]", error);
     const fallback = fallbackTutorReply({ studentMessage, roadmap, currentStageIndex: safeStageIndex, labState });
-    res.status(500).json({ ok: false, error: "Failed to call AI tutor.", detail: error.message, fallback });
+    return { statusCode: 500, body: { ok: false, error: "Failed to call AI tutor.", detail: error.message, fallback } };
+  }
+
+}
+
+
+setLegacyTutorLogic(runLegacyTutorLogicImplementation);
+
+function normalizeTutorGraphHttpOutput(output = {}) {
+  const statusCode = Number(output?.statusCode || output?.status || 200);
+  const body = output && Object.prototype.hasOwnProperty.call(output, "body")
+    ? output.body
+    : output;
+  return {
+    statusCode: Number.isFinite(statusCode) ? statusCode : 200,
+    body: normalizeTutorHttpBodyReportState(body || {})
+  };
+}
+
+app.post("/api/tutor", async (req, res) => {
+  try {
+    const graphResult = await invokeTutorGraph({
+      request: req.body || {},
+      trace: {}
+    });
+    const { statusCode, body } = normalizeTutorGraphHttpOutput(graphResult?.output || {});
+    return res.status(statusCode).json(body);
+  } catch (error) {
+    console.error("[tutor graph error]", error);
+    try {
+      const legacyOutput = await runLegacyTutorLogicImplementation(req.body || {});
+      const { statusCode, body } = normalizeTutorGraphHttpOutput(legacyOutput);
+      return res.status(statusCode).json({
+        ...body,
+        debug: {
+          ...(body?.debug || {}),
+          langGraphFallback: true,
+          langGraphError: error.message
+        }
+      });
+    } catch (legacyError) {
+      console.error("[tutor graph fallback error]", legacyError);
+      return res.status(500).json({
+        ok: false,
+        error: "Failed to call AI tutor through LangGraph.",
+        detail: legacyError.message || error.message
+      });
+    }
   }
 });
 
@@ -4641,6 +5424,8 @@ app.get("/api/logs/:sessionId", (req, res) => {
     sessionId,
     sessionStatus: sessionStatuses.get(sessionId) || "in_progress",
     experimentReport: sessionReports.get(sessionId) || null,
+    report: sessionReports.get(sessionId) || null,
+    reportState: buildReportState({ report: sessionReports.get(sessionId) || null, sessionStatus: sessionStatuses.get(sessionId) || "in_progress" }),
     logs: sessionLogs.get(sessionId) || []
   });
 });
@@ -4648,8 +5433,11 @@ app.get("/api/logs/:sessionId", (req, res) => {
 app.post("/api/tutor-graph-test", async (req, res) => {
   try {
     const graphResult = await invokeTutorGraph({
-      request: req.body || {},
-      trace: {},
+      request: {
+        ...(req.body || {}),
+        __graphTestOnly: true
+      },
+      trace: {}
     });
 
     res.json(graphResult.output);
@@ -4657,7 +5445,7 @@ app.post("/api/tutor-graph-test", async (req, res) => {
     console.error("[tutor-graph-test] failed:", error);
     res.status(500).json({
       ok: false,
-      error: error.message || "Tutor graph test failed",
+      error: error.message || "Tutor graph test failed"
     });
   }
 });

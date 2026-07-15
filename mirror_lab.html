@@ -659,7 +659,7 @@ grid-template-columns:1fr !important;
 <div class="modal-mask" id="roadmap-modal"><div class="modal"><div class="modal-header"><h2 style="margin:0;color:#e0f2fe;">科学思维训练路线</h2><button onclick="closeRoadmapModal()">关闭</button></div><div class="modal-action-row"><button class="primary" onclick="saveRoadmap()">保存路线</button><button class="secondary" type="button" onclick="openTextEditModal()">修改文本内容</button><button class="secondary" type="button" onclick="openSkillReferenceModal()">参考所有思维技能</button><button class="secondary" type="button" onclick="openVisualReferenceModal()">查看实验示意图</button></div><div class="modal-body"><div class="modal-left"><p class="small">最终逻辑图</p><div id="diagram-view" class="diagram"></div></div><div class="modal-right"><p class="small">左侧逻辑图是 AI 导师参考的最终路线。点击下方按钮可打开与逻辑图一致的文本进行修改。</p><div id="route-summary-panel" class="route-summary-panel"></div>
 </div></div><div class="modal-footer"><span class="small" id="modal-status">修改后请点击保存。</span><div><button class="primary" onclick="saveTeacherText()">保存并更新路线图</button></div></div></div></div>
 <script>
-const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadmapTeacherText",STAGE_KEY="currentStageIndex",API_BASE="http://localhost:3000",SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialogueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectDistance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadmapTeacherText",STAGE_KEY="currentStageIndex",API_BASE=(localStorage.getItem("API_BASE") || window.location.origin || "http://localhost:3000").replace(/\/$/,""),SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialogueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectDistance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
 function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_elicitation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inquiryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构",dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowedSceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allowedSceneUpdates:["showRay"]}]}
 function normalizeRouteForLab(list){
   return (list || []).map((s,i)=>({
@@ -695,7 +695,7 @@ function loadRoadmap(){
     return normalizeRouteForLab(defaultRoadmap());
   }
 }
-function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").style.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacherRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async function saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teacher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(currentStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",measurementMode:"可拖动刻度尺测量",showRuler:"可拖动刻度尺",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").style.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacherRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async function saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teacher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(currentStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
 function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,zone.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMessage()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.objectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(lab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(imageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(imageX,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke();fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55,78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}function drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.tableY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,255);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-28)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objectY+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-lab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,lab.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-lab.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");ellipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y){push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-49,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDistance(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mirrorX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Math.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mirrorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight(2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(CENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x+8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验证物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(lab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.tableY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);line(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,imageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").textContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Math.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)} px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(lab.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.round(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.tableY-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.showSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
 async function requestOpeningTutorMessage(){try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPENING__",labState:getLabState(),dialogueHistory:[],roadmap:inquiryRoadmap,currentStageIndex:0})});const data=await response.json();if(data.ok&&data.reply){addTutorMessage(data.reply);applyBackendUpdate(data)}else addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}catch{addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}}async function sendStudentMessage(){const input=document.getElementById("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();if(!text)return;addStudentMessage(text);input.value="";btn.disabled=true;btn.textContent="等待";try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:text,labState:getLabState(),dialogueHistory,roadmap:inquiryRoadmap,currentStageIndex})});const data=await response.json();console.log("AI tutor response:",data);if(!response.ok||!data.ok){addTutorMessage(data.fallback?.reply||"我暂时连接不上导师服务。");return}addTutorMessage(data.reply);applyBackendUpdate(data);if(data.stageProgress?.evidence)addLogEntry("系统",`阶段判断：${data.stageProgress.evidence}`)}catch(e){console.error(e);addTutorMessage("我暂时连接不上后端服务。请确认后端已经运行在 http://localhost:3000。")}finally{btn.disabled=false;btn.textContent="发送"}}function applyBackendUpdate(data){
   if(data.stageProgress){
@@ -1540,8 +1540,12 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     if(typeof lab === "object" && lab){
       lab.realObjectType = config.realObjectType;
       lab.realObjectLabel = config.realObjectLabel;
-      lab.showPaper = config.showPaper;
-      lab.showRuler = config.showRuler;
+      // config.showPaper/showRuler means the apparatus exists in the experiment registry.
+      // It must NOT make the apparatus visible immediately. Visibility is controlled
+      // by the current stage activeMaterials / sceneUpdate, otherwise the lab breaks
+      // the original “corresponding apparatus appears in the corresponding stage” rule.
+      lab.paperAvailable = config.showPaper;
+      lab.rulerAvailable = config.showRuler;
     }
     const taskText = document.getElementById("task-text");
     if(taskText && config.realObjectLabel){
@@ -1635,15 +1639,6 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       stroke("#cbd5e1");strokeWeight(2);fill("rgba(248,250,252,0.86)");
       rect(px,py,42,76,4);
       noStroke();fill("#334155");textAlign(CENTER,CENTER);textSize(11);text("白纸",px+21,py+90);
-      pop();
-    }
-    if(cfg.showRuler){
-      push();
-      const y = lab.tableY + 38;
-      stroke("#fde68a");strokeWeight(3);line(lab.mirrorX-260,y,lab.mirrorX+260,y);
-      strokeWeight(1);textAlign(CENTER,CENTER);textSize(10);fill("#fde68a");
-      for(let x=lab.mirrorX-240;x<=lab.mirrorX+240;x+=40){line(x,y-7,x,y+7);}
-      noStroke();text("刻度尺",lab.mirrorX,y+20);
       pop();
     }
   }
@@ -1888,25 +1883,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     text(material.name || "白纸", lab.paperX + lab.paperW/2, lab.paperY + lab.paperH + 15);
     pop();
   }
-  function drawStageRuler(material){
-    ensureMaterialGeometry();
-    push();
-    translate(lab.rulerX, lab.rulerY);
-    stroke("#92400e");
-    strokeWeight(2);
-    fill("#fde68a");
-    rect(0,0,lab.rulerW,lab.rulerH,4);
-    strokeWeight(1);
-    for(let x=12;x<lab.rulerW;x+=18){
-      line(x,0,x,x%36===0?lab.rulerH:lab.rulerH*.62);
-    }
-    noStroke();
-    fill("#78350f");
-    textAlign(CENTER,CENTER);
-    textSize(11);
-    text(material.name || "刻度尺", lab.rulerW/2, lab.rulerH+15);
-    pop();
-  }
+  function drawStageRuler(material){ return; }
   function drawStageGeneric(material, index){
     push();
     const x=lab.mirrorX+80;
@@ -2175,16 +2152,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     noStroke();fill("#64748b");textAlign(CENTER,CENTER);textSize(12);text("白纸",lab.paperX+lab.paperW/2,lab.paperY+lab.paperH+16);
     pop();
   }
-  function drawRuler(){
-    ensureGeometry();
-    push();
-    stroke("#92400e");strokeWeight(2);fill("#fde68a");
-    rect(lab.rulerX,lab.rulerY,lab.rulerW,lab.rulerH,6);
-    stroke("#92400e");strokeWeight(2);
-    for(let i=16;i<lab.rulerW;i+=24){line(lab.rulerX+i,lab.rulerY,lab.rulerX+i,lab.rulerY+(i%48===16?18:12));}
-    noStroke();fill("#e0f2fe");textAlign(CENTER,CENTER);textSize(12);text("刻度尺",lab.rulerX+lab.rulerW/2,lab.rulerY+lab.rulerH+16);
-    pop();
-  }
+  function drawRuler(){ return; }
   function drawAltObject(){
     ensureGeometry();
     push();
@@ -2227,7 +2195,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
   function materialPhysical(material){
     const kind=materialKind(material);
     if(kind==="paper") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:false};
-    if(kind==="ruler") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:true,canGenerateImage:false};
+    if(kind==="ruler") return {mobility:"movable",draggable:true,blocksLineOfSight:false,canReceiveRealImage:false,canMeasureDistance:true,canGenerateImage:false,measurementOnly:true};
     if(kind==="altObject") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:true,canActAsObject:true};
     if(kind==="probeCandle") return {mobility:"movable",draggable:true,blocksLineOfSight:true,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:true,canActAsObject:true};
     if(["symmetry","ray"].includes(kind)) return {mobility:"overlay",draggable:false,blocksLineOfSight:false,canReceiveRealImage:false,canMeasureDistance:false,canGenerateImage:false,canDisplayOverlay:true};
@@ -2351,6 +2319,10 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     const materialEffects=[];
     materials.forEach((material)=>{
       const kind=materialKind(material);
+      // 只有白纸/光屏类接收面参与“是否接到真实像”的物理反馈。
+      // 刻度尺/测距工具只用于 A-B 距离读数，不再被当作遮挡物或接像工具，避免把测距工具误判为接像工具。
+      const isReceiverSurface = kind === "paper";
+      if(!isReceiverSurface) return;
       const physical=materialPhysical(material);
       const rect=materialRect(kind);
       if(!rect) return;
@@ -2413,10 +2385,9 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     };
   }
   function drawPhenomenonFeedback(feedback){
-    const block=feedback?.materialEffects?.find(e=>e.effect==="blocks_virtual_image_view");
+    const block=feedback?.materialEffects?.find(e=>e.effect==="blocks_virtual_image_view" && e.kind==="paper");
     if(!block)return;
-    const kind=block.kind||"paper";
-    const r=kind==="paper" ? feedback.paperTest.paperRect : materialRect(kind);
+    const r=feedback?.paperTest?.paperRect;
     if(!r)return;
     push();
     noStroke();
@@ -2425,7 +2396,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     fill("#bae6fd");
     textAlign(CENTER,CENTER);
     textSize(12);
-    text(`${block.materialName||"器材"}没有接到真实像`,r.x+r.w/2,r.y-20);
+    text("白纸没有接到真实像",r.x+r.w/2,r.y-20);
     pop();
   }
   draw=function(){
@@ -2435,8 +2406,8 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     const stageText=currentStageText();
     const materials=activeStageMaterials();
     const showSymmetry=materials.some(m=>materialKind(m)==="symmetry") || (lab.showSymmetryLine===true && /对称|对应|垂直/.test(stageText));
-    const showDistance=materials.some(m=>materialKind(m)==="ruler") || (lab.showDistance===true && /距离|测量|物距|像距|等距/.test(stageText));
-    const showRay=materials.some(m=>materialKind(m)==="ray") || (lab.showRay===true && /反射|光路|进入眼睛|视线/.test(stageText));
+    const showDistance=false;
+    const showRay=materials.some(m=>materialKind(m)==="ray") || lab.showRay===true;
     const feedback=computePhenomenonFeedback(imageX,imageY);
     if(showRay)drawRays(imageX,imageY);
     if(showSymmetry)drawSymmetry(imageX,imageY);
@@ -2461,7 +2432,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       return {
         ...state,
         showDistance:stageHasKind("ruler") || (state.showDistance===true && /距离|测量|物距|像距|等距/.test(currentStageText())),
-        showRay:stageHasKind("ray") || (state.showRay===true && /反射|光路|进入眼睛|视线/.test(currentStageText())),
+        showRay:stageHasKind("ray") || state.showRay===true,
         showSymmetryLine:stageHasKind("symmetry") || (state.showSymmetryLine===true && /对称|对应|垂直/.test(currentStageText())),
         showProbeObject:false,
         conceptPackage:currentConceptPackage(),
@@ -2507,29 +2478,51 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     };
   };
   window.exportDialogueRecord=async function(){
+    let backendData={};
     let backendLogs=[];
     try{
-      const res=await fetch(`${API_BASE}/api/logs/${SESSION_ID}`);
-      const data=await res.json();
-      backendLogs=data.logs||[];
-    }catch{}
+      const res=await fetch(`${API_BASE}/api/logs/${SESSION_ID}`,{headers:{"Accept":"application/json"}});
+      const text=await res.text();
+      try{ backendData=text ? JSON.parse(text) : {}; }catch(parseError){ backendData={ ok:false, raw:text, parseError:String(parseError?.message||parseError) }; }
+      backendLogs=Array.isArray(backendData.logs)?backendData.logs:[];
+    }catch(fetchError){
+      backendData={ ok:false, fetchError:String(fetchError?.message||fetchError) };
+      backendLogs=[];
+    }
+    const safeCall=(fn,fallback)=>{ try{return typeof fn==="function"?fn():fallback;}catch(e){return fallback;} };
+    const frontendChat=[...document.querySelectorAll("#chat-list .msg")].map((node,index)=>({
+      index,
+      role: node.classList.contains("msg-student")?"student":node.classList.contains("msg-tutor")?"tutor":"system",
+      content: node.textContent || ""
+    }));
+    const frontendLog=[...document.querySelectorAll("#dialog-log .log-entry")].map((node,index)=>({index,content:node.textContent||""}));
     const record={
       sessionId:SESSION_ID,
       exportedAt:new Date().toISOString(),
-      sessionStatus: window.__labSessionStatus || (data && data.sessionStatus) || "in_progress",
-      experimentReport: window.__latestExperimentReport || (data && data.experimentReport) || null,
-      dialogueHistory,
+      buildTag:"dialogue-export-stable-v2",
+      sessionStatus: window.__labSessionStatus || backendData.sessionStatus || "in_progress",
+      experimentReport: window.__latestExperimentReport || backendData.experimentReport || backendData.report || null,
+      reportState: backendData.reportState || null,
+      dialogueHistory:Array.isArray(window.dialogueHistory)?window.dialogueHistory:dialogueHistory,
+      frontendChat,
+      frontendLog,
       backendLogs,
-      roadmap:labGetSavedRoute(),
-      currentStageIndex:window.currentStageIndex||0,
-      conceptPackage:currentConceptPackage()
+      backendFetch: backendData.ok===false ? backendData : { ok: backendData.ok!==false, source:"/api/logs/:sessionId" },
+      roadmap:safeCall(typeof labGetSavedRoute!=="undefined"?labGetSavedRoute:null, Array.isArray(window.inquiryRoadmap)?window.inquiryRoadmap:inquiryRoadmap),
+      currentStageIndex:Number(window.currentStageIndex ?? currentStageIndex ?? 0),
+      labState:safeCall(typeof getLabState!=="undefined"?getLabState:null, null),
+      conceptPackage:safeCall(typeof currentConceptPackage!=="undefined"?currentConceptPackage:null, null)
     };
     const blob=new Blob([JSON.stringify(record,null,2)],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
     const a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);
-    a.download=`ai_tutor_dialogue_${SESSION_ID}.json`;
+    a.href=url;
+    a.download=`ai_tutor_dialogue_${SESSION_ID}_${new Date().toISOString().slice(0,19).replaceAll(":","-")}.json`;
+    a.style.display="none";
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},800);
+    if(typeof addSystemLog==="function") addSystemLog("已导出当前师生对话完整记录。",{showInChat:false});
   };
   function installExportButton(){
     if(document.getElementById("export-dialogue-btn")) return;
@@ -2539,11 +2532,13 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     btn.onclick=window.exportDialogueRecord;
     document.querySelector(".top-actions")?.appendChild(btn);
   }
-  document.addEventListener("DOMContentLoaded",()=>{
-    syncRoute();
+  function runExportPatchReady(){
+    if(typeof syncRoute==="function") syncRoute();
     installExportButton();
     if(typeof renderRoadmap==="function") renderRoadmap();
-  });
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",runExportPatchReady);
+  else runExportPatchReady();
 })();
 </script>
 
@@ -2633,7 +2628,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       <div style="margin-top:10px;font-size:12px;color:#cbd5e1;line-height:1.7;"><b>导师反馈：</b>${lgEsc(report.teacherFeedback || "")}</div>
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
         <button class="secondary" onclick="exportExperimentReport && exportExperimentReport()">导出实验报告</button>
-        <button class="secondary" onclick="exportDialogueRecord && exportDialogueRecord()">导出完整记录</button>
+        <button class="secondary" onclick="window.exportDialogueRecord && window.exportDialogueRecord()">导出完整记录</button>
         <button class="secondary" onclick="localStorage.setItem('currentStageIndex','0');location.reload();">重新开始</button>
       </div>
     `;
@@ -2748,5 +2743,802 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
 })();
 </script>
 
+
+
+<style>
+/* ===== Capability-level measurement + report export patch ===== */
+.measurement-toolbar{
+  position:absolute;
+  left:18px;
+  bottom:92px;
+  max-width:500px;
+  z-index:20;
+  background:rgba(2,6,23,.88);
+  border:1px solid rgba(56,189,248,.38);
+  border-radius:14px;
+  padding:12px;
+  color:#dbeafe;
+  font-size:12px;
+  line-height:1.55;
+  box-shadow:0 16px 34px rgba(2,6,23,.35);
+  display:none;
+}
+.measurement-toolbar b{color:#7dd3fc;}
+.measurement-toolbar .measurement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.measurement-toolbar button{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:800;}
+.report-export-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.report-export-actions button{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:800;}
+</style>
+<script>
+/* ===== Capability-level AI tutor support: evidence operations + reportState export ===== */
+(function(){
+  function ensureCapabilityLabState(){
+    // `lab` is declared with `let` in the original script, so it is not automatically
+    // attached to `window`.  The capability patch must use the lexical `lab` object
+    // and then expose an alias for helper checks. Otherwise getLabState() throws
+    // before fetch(), which looks like "backend disconnected" in the chat UI.
+    if(typeof lab === "undefined" || !lab) return null;
+    if(!window.lab) window.lab = lab;
+    if(!lab.ruler){
+      const baseY = (lab.tableY || 520) + 74;
+      lab.ruler = {
+        x1: Math.round((lab.objectX || 120)),
+        x2: Math.round((lab.mirrorX || 420)),
+        y: Math.round(baseY),
+        dragging:false,
+        dragPart:null,
+        dragStartX:0,
+        dragStartY:0,
+        startX1:0,
+        startX2:0,
+        startY:0,
+        measuringTarget:null
+      };
+    }
+    if(!lab.measurementRecords){
+      lab.measurementRecords = {
+        trials:[],
+        first:{objectDistance:null,imageDistance:null,objectRulerAligned:false,imageRulerAligned:false},
+        second:{objectDistance:null,imageDistance:null,objectRulerAligned:false,imageRulerAligned:false}
+      };
+    }
+    if(!lab.measurementStep) lab.measurementStep = "idle";
+    if(typeof lab.measurementMode !== "boolean") lab.measurementMode = false;
+    if(typeof lab.showRuler !== "boolean") lab.showRuler = false;
+    return lab;
+  }
+
+  function currentImageX(){ return 2*lab.mirrorX-lab.objectX; }
+  function near(a,b,t=24){ return Math.abs(Number(a)-Number(b))<=t; }
+  function unorderedAligned(a,b,x,y,t=26){ return (near(a,x,t)&&near(b,y,t)) || (near(a,y,t)&&near(b,x,t)); }
+
+  function updateCapabilityRulerTarget(){
+    ensureCapabilityLabState();
+    const r=lab.ruler;
+    const imageX=currentImageX();
+    const objectAligned=unorderedAligned(r.x1,r.x2,lab.objectX,lab.mirrorX,28);
+    const imageAligned=unorderedAligned(r.x1,r.x2,lab.mirrorX,imageX,28);
+    if(objectAligned) r.measuringTarget="object_distance";
+    else if(imageAligned) r.measuringTarget="image_distance";
+    else r.measuringTarget=null;
+    return r.measuringTarget;
+  }
+
+  function resetRulerToObjectDistance(){
+    ensureCapabilityLabState();
+    lab.ruler.x1 = Math.round(lab.objectX);
+    lab.ruler.x2 = Math.round(lab.mirrorX);
+    lab.ruler.y = Math.round(Math.min(height-128, Math.max(lab.tableY+72, lab.objectY+108)));
+    updateCapabilityRulerTarget();
+  }
+
+  function startMeasurementModeIfNeeded(reason=""){
+    ensureCapabilityLabState();
+    lab.measurementMode=true;
+    lab.showRuler=true;
+    lab.showDistance=false; // avoid turning measurement into passive number reading
+    if(!lab.measurementStep || lab.measurementStep==="idle"){
+      lab.measurementStep="waiting_first_object";
+      resetRulerToObjectDistance();
+    }
+    renderMeasurementToolbar();
+    if(reason && typeof addSystemLog==="function") addSystemLog(reason,{showInChat:false});
+  }
+
+  function measurementStepText(step){
+    const map={
+      idle:"尚未开始测量。",
+      waiting_first_object:"第 1 组：点击\“自动放到当前目标附近\”，对准真实物体和镜面，然后点击\“记录当前测量\”。",
+      waiting_first_image:"第 1 组：点击\“自动放到当前目标附近\”，对准镜面和镜中像，然后点击\“记录当前测量\”。",
+      waiting_second_object:"请先把真实物体拖到另一个位置，再点击\“自动放到当前目标附近\”，记录第 2 组物距。",
+      waiting_second_image:"第 2 组：点击\“自动放到当前目标附近\”，对准镜面和镜中像，然后点击\“记录当前测量\”。",
+      comparison_ready:"两组物距和像距已经记录。请比较数据并用自己的话说明规律。"
+    };
+    return map[step]||map.idle;
+  }
+
+  function installMeasurementToolbar(){
+    if(document.getElementById("measurement-toolbar")) return;
+    const box=document.createElement("div");
+    box.id="measurement-toolbar";
+    box.className="measurement-toolbar";
+    document.querySelector(".lab")?.appendChild(box);
+    renderMeasurementToolbar();
+  }
+
+  function renderMeasurementToolbar(){
+    const box=document.getElementById("measurement-toolbar");
+    ensureCapabilityLabState();
+    if(!box || !window.lab) return;
+    const visible=lab.measurementMode || lab.showRuler;
+    box.style.display=visible?"block":"none";
+    if(!visible){ box.innerHTML=""; return; }
+    const records=lab.measurementRecords || {trials:[]};
+    const trials=(Array.isArray(records.trials)?records.trials:[]).filter(Boolean);
+    const target=updateCapabilityRulerTarget();
+    const targetText=target==="object_distance"?"已对准：物距区间":target==="image_distance"?"已对准：像距区间":"尚未对准当前目标";
+    box.innerHTML=`
+      <div><b>证据获取：测量记录</b></div>
+      <div>${esc(measurementStepText(lab.measurementStep))}</div>
+      <div style="margin-top:5px;color:${target?"#86efac":"#fbbf24"};">${esc(targetText)}</div>
+      <div style="margin-top:5px;color:#cbd5e1;">已完成记录：${trials.length}/2 组</div>
+      <div class="measurement-actions">
+        <button type="button" onclick="recordMeasurementCapability()">记录当前测量</button>
+        <button type="button" onclick="resetRulerToMeasurementTargetCapability()">自动放到当前目标附近</button>
+      </div>`;
+  }
+
+  function expectedMeasurementTarget(step){
+    return String(step||"").includes("image") ? "image_distance" : "object_distance";
+  }
+
+  function measuredDistanceForTarget(target){
+    const imageX=currentImageX();
+    if(target==="image_distance") return Math.round(Math.abs(imageX-lab.mirrorX));
+    return Math.round(Math.abs(lab.objectX-lab.mirrorX));
+  }
+
+window.resetRulerToMeasurementTargetCapability=function(){
+    ensureCapabilityLabState();
+    const step=lab.measurementStep||"waiting_first_object";
+    const expected=expectedMeasurementTarget(step);
+    const imageX=currentImageX();
+    if(expected==="image_distance"){
+      lab.ruler.x1=Math.round(lab.mirrorX);
+      lab.ruler.x2=Math.round(imageX);
+      lab.ruler.measuringTarget="image_distance";
+    }else{
+      lab.ruler.x1=Math.round(lab.objectX);
+      lab.ruler.x2=Math.round(lab.mirrorX);
+      lab.ruler.measuringTarget="object_distance";
+    }
+    lab.ruler.y=Math.round(Math.min(height-128, Math.max(lab.tableY+72, lab.objectY+108)));
+    updateCapabilityRulerTarget();
+    if(typeof addSystemLog==="function") addSystemLog(`已将测量工具对准${expected==="image_distance"?"像距区间":"物距区间"}。`,{showInChat:false});
+    renderMeasurementToolbar();
+  };
+
+function saveTrialIfComplete(trialKey){
+    const r=lab.measurementRecords;
+    const src=r[trialKey];
+    if(!src) return;
+    if(Number.isFinite(Number(src.objectDistance)) && Number.isFinite(Number(src.imageDistance)) && src.objectRulerAligned && src.imageRulerAligned){
+      const idx=trialKey==="first"?0:1;
+      const trial={
+        trialId:trialKey,
+        objectDistance:Number(src.objectDistance),
+        imageDistance:Number(src.imageDistance),
+        objectX:Number(src.objectX),
+        imageX:Number(src.imageX),
+        mirrorX:Number(src.mirrorX),
+        rulerAligned:true,
+        recordedAt:new Date().toISOString()
+      };
+      r.trials[idx]=trial;
+      r.trials=r.trials.filter(Boolean);
+    }
+  }
+
+  window.recordMeasurementCapability=function(){
+    ensureCapabilityLabState();
+    const step=lab.measurementStep||"idle";
+    if(!lab.measurementMode) startMeasurementModeIfNeeded("已进入刻度测量模式。");
+    const expected=expectedMeasurementTarget(step);
+    let target=updateCapabilityRulerTarget();
+    if(target!==expected){
+      window.resetRulerToMeasurementTargetCapability();
+      target=updateCapabilityRulerTarget();
+    }
+    const measured=measuredDistanceForTarget(expected);
+    const imageX=currentImageX();
+    function log(msg){ if(typeof addSystemLog==="function") addSystemLog(msg,{showInChat:false}); }
+
+    if(step==="waiting_first_object"){
+      lab.measurementRecords.first.objectDistance=measured;
+      lab.measurementRecords.first.objectX=Math.round(lab.objectX);
+      lab.measurementRecords.first.mirrorX=Math.round(lab.mirrorX);
+      lab.measurementRecords.first.objectRulerAligned=true;
+      lab.measurementStep="waiting_first_image";
+      log(`已记录第 1 组物距：${measured}px。`);
+    }else if(step==="waiting_first_image"){
+      lab.measurementRecords.first.imageDistance=measured;
+      lab.measurementRecords.first.imageX=Math.round(imageX);
+      lab.measurementRecords.first.mirrorX=Math.round(lab.mirrorX);
+      lab.measurementRecords.first.imageRulerAligned=true;
+      saveTrialIfComplete("first");
+      lab.measurementStep="waiting_second_object";
+      log(`已记录第 1 组像距：${measured}px。请把真实物体拖到另一个位置，再测第 2 组。`);
+    }else if(step==="waiting_second_object"){
+      const firstX=Number(lab.measurementRecords.first.objectX);
+      if(Number.isFinite(firstX) && Math.abs(firstX-lab.objectX)<8){
+        alert("第二组测量前，请先把真实物体拖到另一个位置。这样得到的证据才不是重复读数。 ");
+        return;
+      }
+      lab.measurementRecords.second.objectDistance=measured;
+      lab.measurementRecords.second.objectX=Math.round(lab.objectX);
+      lab.measurementRecords.second.mirrorX=Math.round(lab.mirrorX);
+      lab.measurementRecords.second.objectRulerAligned=true;
+      lab.measurementStep="waiting_second_image";
+      log(`已记录第 2 组物距：${measured}px。`);
+    }else if(step==="waiting_second_image"){
+      lab.measurementRecords.second.imageDistance=measured;
+      lab.measurementRecords.second.imageX=Math.round(imageX);
+      lab.measurementRecords.second.mirrorX=Math.round(lab.mirrorX);
+      lab.measurementRecords.second.imageRulerAligned=true;
+      saveTrialIfComplete("second");
+      lab.measurementStep="comparison_ready";
+      log(`已记录第 2 组像距：${measured}px。两组测量完成，请比较物距和像距。`);
+    }else if(step==="comparison_ready"){
+      log("两组测量已经完成，可以比较物距和像距的关系了。 ");
+      renderMeasurementToolbar();
+      return;
+    }else{
+      window.resetRulerToMeasurementTargetCapability();
+      renderMeasurementToolbar();
+      return;
+    }
+
+    window.resetRulerToMeasurementTargetCapability();
+    renderMeasurementToolbar();
+  };
+
+  function drawCapabilityRuler(){
+    return;
+  }
+
+  const prevDraw=typeof draw==="function"?draw:null;
+  draw=function(){
+    closeMeasurementIfStageDisallows();
+    if(prevDraw) prevDraw();
+    drawCapabilityRuler();
+    renderMeasurementToolbar();
+  };
+
+  function hitRulerPart(mx,my){
+    return null;
+  }
+
+  const prevMousePressed=typeof mousePressed==="function"?mousePressed:null;
+  mousePressed=function(){
+    return prevMousePressed?prevMousePressed():undefined;
+  };
+
+  const prevMouseDragged=typeof mouseDragged==="function"?mouseDragged:null;
+  mouseDragged=function(){
+    return prevMouseDragged?prevMouseDragged():undefined;
+  };
+
+  function shouldAutoRecordMeasurementOnRelease(){
+    return false;
+  }
+
+  const prevMouseReleased=typeof mouseReleased==="function"?mouseReleased:null;
+  mouseReleased=function(){
+    return prevMouseReleased?prevMouseReleased():undefined;
+  };
+
+  const prevGetLabState=typeof getLabState==="function"?getLabState:null;
+  getLabState=function(){
+    const base=prevGetLabState?prevGetLabState():{};
+    ensureCapabilityLabState();
+    updateCapabilityRulerTarget();
+    return {
+      ...base,
+      measurementMode:Boolean(lab.measurementMode),
+      showRuler:Boolean(lab.showRuler),
+      measurementStep:lab.measurementStep||"idle",
+      measurementRecords:lab.measurementRecords,
+      ruler:{
+        x1:Math.round(lab.ruler.x1),
+        x2:Math.round(lab.ruler.x2),
+        y:Math.round(lab.ruler.y),
+        measuringTarget:lab.ruler.measuringTarget||null,
+        measuredLength:Math.round(Math.abs(lab.ruler.x2-lab.ruler.x1))
+      }
+    };
+  };
+
+  function currentStageForMeasurementCapability(){
+    const route = typeof labGetSavedRoute === "function" ? labGetSavedRoute() : (window.inquiryRoadmap || inquiryRoadmap || []);
+    const idx = Math.max(0, Math.min(Number(window.currentStageIndex || localStorage.getItem("currentStageIndex") || currentStageIndex || 0) || 0, Math.max(route.length - 1, 0)));
+    return route[idx] || {};
+  }
+
+  function currentStageAllowsMeasurementCapability(){
+    const stage = currentStageForMeasurementCapability();
+    const updates = Array.isArray(stage.allowedSceneUpdates) ? stage.allowedSceneUpdates : [];
+    const required = Array.isArray(stage.requiredMaterials) ? stage.requiredMaterials : [];
+    const stageText = [
+      stage.title, stage.stageName, stage.experimentTask, stage.inquiryTask,
+      stage.studentAction, stage.tutorAction, stage.thinkingGoal,
+      stage.pedagogicalMove, stage.conflictSource, stage.advanceCondition,
+      ...(Array.isArray(stage.completionEvidence) ? stage.completionEvidence : [])
+    ].filter(Boolean).join(" ");
+    const hasUpdateGate = updates.some(k => ["showDistance", "measurementMode", "showRuler"].includes(k));
+    const hasMaterialGate = required.some(id => /ruler|刻度|直尺|尺|measure|distance|物距|像距/i.test(String(id)));
+    const hasTextGate = /刻度尺|直尺|测量|距离|物距|像距|等距|记录.*读数|比较.*距离/.test(stageText);
+    const hasActiveRuler = typeof activeMaterials === "function"
+      ? activeMaterials().some(m => /刻度尺|直尺|尺|ruler|测量|物距|像距/i.test([m.id, m.name, m.role, m.affordance].filter(Boolean).join(" ")))
+      : false;
+    return Boolean(hasUpdateGate || hasMaterialGate || hasTextGate || hasActiveRuler);
+  }
+
+  function closeMeasurementIfStageDisallows(){
+    ensureCapabilityLabState();
+    if((lab.measurementMode || lab.showRuler) && !currentStageAllowsMeasurementCapability()){
+      lab.measurementMode = false;
+      lab.showRuler = false;
+      if(lab.measurementStep && lab.measurementStep !== "comparison_ready") lab.measurementStep = "idle";
+      renderMeasurementToolbar();
+    }
+  }
+
+  const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+  applySceneUpdate=function(sceneUpdate){
+    const stageAllowsMeasurement = currentStageAllowsMeasurementCapability();
+    if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+    if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+    ensureCapabilityLabState();
+
+    // Stage-gated apparatus rule:
+    // showDistance is now interpreted as “start evidence-acquisition measurement” only
+    // when the current stage actually requires a ruler/distance-measurement operation.
+    // Otherwise the request is ignored so tools do not appear in unrelated stages.
+    const wantsMeasurement = sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+    if(wantsMeasurement && stageAllowsMeasurement){
+      startMeasurementModeIfNeeded("AI 已在当前测量阶段开启可拖动刻度尺。请通过对齐和记录获得证据，而不是只读取现成数字。");
+    }else if(wantsMeasurement && !stageAllowsMeasurement){
+      lab.measurementMode=false;
+      lab.showRuler=false;
+      // prevApplySceneUpdate may have turned on the old passive distance overlay; keep the
+      // stage contract strict and turn it back off outside measurement stages.
+      lab.showDistance=false;
+      renderMeasurementToolbar();
+      if(typeof addSystemLog==="function") addSystemLog("当前阶段不需要刻度尺测量，已按阶段器材规则忽略测量工具显示。",{showInChat:false});
+    }
+    if(sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false){
+      lab.measurementMode=false;
+      lab.showRuler=false;
+      renderMeasurementToolbar();
+    }
+  };
+
+  function normalizeReportFromResponse(data){
+    return data?.reportState?.report || data?.experimentReport || data?.report || window.__latestExperimentReport || null;
+  }
+
+  function reportReadyFromResponse(data){
+    return Boolean(data?.reportState?.ready || data?.exportReady || data?.finalReportReady || data?.sessionStatus==="completed" || normalizeReportFromResponse(data));
+  }
+
+  function htmlList(items){
+    const arr=Array.isArray(items)?items.filter(Boolean):[];
+    if(!arr.length) return '<p class="muted">暂无记录</p>';
+    return `<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  }
+
+  function reportToHtml(report){
+    return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(report.experimentTitle||"实验报告")}</title>
+    <style>body{font-family:"Microsoft YaHei",Arial,sans-serif;line-height:1.75;color:#172033;padding:36px;max-width:920px;margin:auto}h1{border-bottom:3px solid #0284c7;padding-bottom:10px}h2{margin-top:28px;color:#075985}.meta{color:#64748b}.muted{color:#94a3b8}li{margin:6px 0}</style></head><body>
+    <h1>${esc(report.experimentTitle||"虚拟实验报告")}</h1>
+    <p class="meta">导出时间：${new Date().toLocaleString()}</p>
+    <h2>学习目标</h2><p>${esc(report.learningGoal||"")}</p>
+    <h2>完成的实验任务</h2>${htmlList(report.completedTasks)}
+    <h2>观察到的证据</h2>${htmlList(report.observedEvidence)}
+    <h2>学生结论</h2>${htmlList(report.studentConclusions)}
+    <h2>掌握的核心概念</h2>${htmlList(report.coreConceptsLearned)}
+    <h2>最终解释</h2><p>${esc(report.finalExplanation||"")}</p>
+    <h2>仍需澄清的问题</h2>${htmlList(report.remainingConfusions)}
+    <h2>导师反馈</h2><p>${esc(report.teacherFeedback||"")}</p>
+    </body></html>`;
+  }
+
+  window.exportExperimentReport=function(format="html"){
+    const report=window.__latestExperimentReport;
+    if(!report){ alert("当前还没有可导出的实验报告。请先完成实验。"); return; }
+    const isJson=format==="json";
+    const content=isJson?JSON.stringify(report,null,2):reportToHtml(report);
+    const blob=new Blob([content],{type:isJson?"application/json;charset=utf-8":"text/html;charset=utf-8"});
+    const a=document.createElement("a");
+    const date=new Date().toISOString().slice(0,10);
+    a.href=URL.createObjectURL(blob);
+    a.download=isJson?`experiment_report_${SESSION_ID}_${date}.json`:`平面镜成像实验报告_${date}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  window.exportExperimentReportJson=function(){ window.exportExperimentReport("json"); };
+
+  const prevRenderReport=typeof renderExperimentReport==="function"?renderExperimentReport:null;
+  renderExperimentReport=function(report){
+    window.__latestExperimentReport=report||window.__latestExperimentReport;
+    if(prevRenderReport) prevRenderReport(report);
+    const panel=document.getElementById("experiment-report-panel");
+    if(panel && !document.getElementById("export-report-json-btn")){
+      const row=document.createElement("div");
+      row.className="report-export-actions";
+      row.innerHTML='<button class="secondary" onclick="exportExperimentReport(\'html\')">导出 HTML 报告</button><button id="export-report-json-btn" class="secondary" onclick="exportExperimentReportJson()">导出 JSON 数据</button>';
+      panel.appendChild(row);
+    }
+  };
+
+  const prevApplyBackendUpdate=typeof applyBackendUpdate==="function"?applyBackendUpdate:null;
+  applyBackendUpdate=function(data){
+    if(prevApplyBackendUpdate) prevApplyBackendUpdate(data);
+    if(reportReadyFromResponse(data)){
+      const report=normalizeReportFromResponse(data);
+      if(report){
+        window.__latestExperimentReport=report;
+        renderExperimentReport(report);
+      }
+      window.__labSessionStatus=data?.sessionStatus || "completed";
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded",()=>{
+    ensureCapabilityLabState();
+    installMeasurementToolbar();
+    const top=document.querySelector(".top-actions");
+    if(top && !document.getElementById("export-report-top-btn")){
+      const btn=document.createElement("button");
+      btn.id="export-report-top-btn";
+      btn.textContent="导出报告";
+      btn.onclick=()=>window.exportExperimentReport("html");
+      top.appendChild(btn);
+    }
+  });
+})();
+</script>
+
+
+<script>
+/* ===== Manual A/B distance ruler: no system recording, no passive distance answers ===== */
+(function(){
+  const PATCH_TAG = "manual_ab_distance_tool_no_records_v2";
+  if (window.__manualABDistanceToolPatch === PATCH_TAG) return;
+  window.__manualABDistanceToolPatch = PATCH_TAG;
+
+  function safeLab(){
+    if (typeof lab === "undefined" || !lab) return null;
+    if (!window.lab) window.lab = lab;
+    return lab;
+  }
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+  function currentImageX(){ const l=safeLab(); return l ? 2*l.mirrorX-l.objectX : 0; }
+  function measuredLength(){ const l=safeLab(); return l?.manualRuler ? Math.round(Math.abs(l.manualRuler.x2-l.manualRuler.x1)) : 0; }
+  function toolVisible(){ const l=safeLab(); return Boolean(l && (l.measurementMode || l.showRuler || l.showDistance || l.manualMeasurement?.toolVisible)); }
+
+  function installManualMeasureStyle(){
+    if (document.getElementById("manual-ab-distance-tool-style")) return;
+    const style=document.createElement("style");
+    style.id="manual-ab-distance-tool-style";
+    style.textContent=`
+      .measurement-toolbar.manual-ab-tool{max-width:520px!important;border-color:rgba(125,211,252,.55)!important;background:rgba(2,6,23,.91)!important;}
+      .measurement-toolbar.manual-ab-tool .readout{display:inline-block;margin-top:6px;padding:5px 9px;border-radius:999px;background:#082f49;color:#e0f2fe;border:1px solid rgba(125,211,252,.35);font-weight:900;}
+      .measurement-toolbar.manual-ab-tool .hint{margin-top:6px;color:#cbd5e1;line-height:1.65;}
+      .measurement-toolbar.manual-ab-tool .warn{margin-top:6px;color:#fbbf24;line-height:1.55;}
+      .measurement-toolbar.manual-ab-tool button{display:none!important;}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function ensureManualRuler(){
+    const l=safeLab();
+    if(!l) return null;
+    if(!l.manualRuler){
+      l.manualRuler={x1:0,x2:0,y:0,dragging:false,dragPart:null,dragStartX:0,dragStartY:0,startX1:0,startX2:0,startY:0};
+    }
+    const r=l.manualRuler;
+    if(!Number.isFinite(r.x1) || !Number.isFinite(r.x2) || !Number.isFinite(r.y) || r.x1===0 && r.x2===0){
+      const y = clamp((l.tableY || (typeof height!=="undefined" ? height*.7 : 520)) + 76, 80, (typeof height!=="undefined" ? height-92 : 620));
+      const mx = Number(l.mirrorX || (typeof width!=="undefined" ? width*.56 : 500));
+      r.x1 = Math.round(clamp(mx-285, 30, (typeof width!=="undefined" ? width-60 : 900)));
+      r.x2 = Math.round(clamp(mx-135, 60, (typeof width!=="undefined" ? width-30 : 930)));
+      r.y = Math.round(y);
+    }
+    l.ruler = {
+      ...(l.ruler || {}),
+      x1: r.x1,
+      x2: r.x2,
+      y: r.y,
+      measuredLength: measuredLength(),
+      manualReadout: true,
+      measuringTarget: inferCurrentTarget()
+    };
+    l.manualMeasurement = {
+      toolVisible: Boolean(l.measurementMode || l.showRuler || l.showDistance),
+      mode: "manual_ab_distance_readout",
+      recordingRequired: false,
+      systemRecordsData: false,
+      studentMustReportReadout: true,
+      measuredLength: measuredLength(),
+      inferredTarget: inferCurrentTarget()
+    };
+    return r;
+  }
+
+  function inferCurrentTarget(){
+    const l=safeLab();
+    if(!l || !l.manualRuler) return null;
+    const r=l.manualRuler;
+    const img=currentImageX();
+    const near=(a,b,t=22)=>Math.abs(Number(a)-Number(b))<=t;
+    const unordered=(a,b,x,y)=> (near(a,x)&&near(b,y)) || (near(a,y)&&near(b,x));
+    if(unordered(r.x1,r.x2,l.objectX,l.mirrorX)) return "object_distance";
+    if(unordered(r.x1,r.x2,l.mirrorX,img)) return "image_distance";
+    return null;
+  }
+
+  function setManualMeasurementMode(reason=""){
+    const l=safeLab();
+    if(!l) return;
+    l.measurementMode=true;
+    l.showRuler=true;
+    l.showDistance=false; // 关闭旧的黄色物距/像距直接答案线
+    l.measurementStep="manual_readout";
+    l.measurementRecords=null; // 新版不再要求也不保存系统记录
+    ensureManualRuler();
+    renderManualMeasurementToolbar();
+    if(reason && typeof addSystemLog==="function") addSystemLog(reason,{showInChat:false});
+  }
+  window.setManualMeasurementMode = setManualMeasurementMode;
+
+  function resetManualDistanceTool(){
+    const l=safeLab(); if(!l) return;
+    l.manualRuler=null;
+    ensureManualRuler();
+    renderManualMeasurementToolbar();
+    if(typeof addSystemLog==="function") addSystemLog("已重置 A/B 距离尺。请自己拖动两端对齐要测量的两个位置。",{showInChat:false});
+  }
+  window.resetRulerToMeasurementTargetCapability = resetManualDistanceTool;
+
+  function renderManualMeasurementToolbar(){
+    installManualMeasureStyle();
+    const l=safeLab();
+    if(!l) return;
+    let box=document.getElementById("measurement-toolbar");
+    if(!box){
+      box=document.createElement("div");
+      box.id="measurement-toolbar";
+      box.className="measurement-toolbar manual-ab-tool";
+      document.querySelector(".lab")?.appendChild(box);
+    }
+    const visible=toolVisible();
+    box.style.display=visible?"block":"none";
+    if(!visible){ box.innerHTML=""; return; }
+    ensureManualRuler();
+    const target=inferCurrentTarget();
+    const targetText=target==="object_distance"?"当前接近：物体—镜面区间":target==="image_distance"?"当前接近：镜面—像区间":"当前未自动判定区间，请按 A-B 读数自行判断";
+    box.classList.add("manual-ab-tool");
+    box.innerHTML=`
+      <div><b>证据获取：A/B 距离尺</b></div>
+      <div class="readout">A-B 工具读数：${measuredLength()} px</div>
+      <div class="hint">拖动 A、B 两个端点，把它们分别对准要测量的两个位置。先测“物体到镜面”，再测“镜面到像”，然后把你读到的两个数字直接告诉 AI 导师。</div>
+      <div style="margin-top:5px;color:${target?"#86efac":"#fbbf24"};">${targetText}</div>
+      <div class="warn">新版不会自动记录第一组/第二组数据，也没有“记录当前测量”按钮；如果导师要求系统记录，请直接告诉它：我已经用工具读出了数字。</div>`;
+  }
+
+  function drawManualDistanceTool(){
+    const l=safeLab();
+    if(!l || !toolVisible()) return;
+    const r=ensureManualRuler();
+    if(!r) return;
+    const len=measuredLength();
+    const y=r.y;
+    push();
+    strokeWeight(3);
+    stroke(56,189,248,235);
+    line(r.x1,y,r.x2,y);
+    // tick marks
+    const left=Math.min(r.x1,r.x2), right=Math.max(r.x1,r.x2);
+    strokeWeight(1.2);
+    stroke(125,211,252,185);
+    const ticks=10;
+    for(let i=0;i<=ticks;i++){
+      const x=left+(right-left)*i/ticks;
+      const h=i%5===0?16:9;
+      line(x,y-h/2,x,y+h/2);
+    }
+    // projection guide lines
+    drawingContext.setLineDash([5,6]);
+    stroke(125,211,252,110);
+    line(r.x1, y, r.x1, Math.max(40, l.tableY-250));
+    line(r.x2, y, r.x2, Math.max(40, l.tableY-250));
+    drawingContext.setLineDash([]);
+    // handles
+    noStroke();
+    fill(14,165,233);
+    ellipse(r.x1,y,20,20);
+    ellipse(r.x2,y,20,20);
+    fill(2,6,23);
+    textAlign(CENTER,CENTER);
+    textSize(12);
+    text("A",r.x1,y);
+    text("B",r.x2,y);
+    fill(224,242,254);
+    textSize(13);
+    text(`A-B：${len} px`,(r.x1+r.x2)/2,y-24);
+    fill(148,163,184);
+    textSize(11);
+    text("拖动端点测量距离",(r.x1+r.x2)/2,y+27);
+    pop();
+  }
+
+  function distanceToSegment(px,py,x1,y1,x2,y2){
+    const A=px-x1,B=py-y1,C=x2-x1,D=y2-y1;
+    const dot=A*C+B*D, lenSq=C*C+D*D;
+    let t=lenSq?dot/lenSq:0; t=Math.max(0,Math.min(1,t));
+    const x=x1+t*C, y=y1+t*D;
+    return Math.hypot(px-x,py-y);
+  }
+  function hitRulerPart(mx,my){
+    if(!toolVisible()) return null;
+    const r=ensureManualRuler(); if(!r) return null;
+    if(Math.hypot(mx-r.x1,my-r.y)<=16) return "a";
+    if(Math.hypot(mx-r.x2,my-r.y)<=16) return "b";
+    if(distanceToSegment(mx,my,r.x1,r.y,r.x2,r.y)<=10) return "line";
+    return null;
+  }
+
+  const prevDraw=typeof draw==="function"?draw:null;
+  draw=function(){
+    if(prevDraw) prevDraw();
+    const l=safeLab();
+    if(l){
+      // 把旧补丁可能重新建出来的 measurementRecords 清空，避免后端误以为需要系统记录。
+      if(l.measurementMode || l.showRuler || l.manualMeasurement?.toolVisible){
+        l.measurementStep="manual_readout";
+        l.measurementRecords=null;
+        l.showDistance=false;
+        ensureManualRuler();
+      }
+    }
+    drawManualDistanceTool();
+    renderManualMeasurementToolbar();
+  };
+
+  const prevMousePressed=typeof mousePressed==="function"?mousePressed:null;
+  mousePressed=function(){
+    const l=safeLab();
+    const part=hitRulerPart(mouseX,mouseY);
+    if(l && part){
+      const r=ensureManualRuler();
+      r.dragging=true; r.dragPart=part;
+      r.dragStartX=mouseX; r.dragStartY=mouseY;
+      r.startX1=r.x1; r.startX2=r.x2; r.startY=r.y;
+      return false;
+    }
+    return prevMousePressed?prevMousePressed():undefined;
+  };
+
+  const prevMouseDragged=typeof mouseDragged==="function"?mouseDragged:null;
+  mouseDragged=function(){
+    const l=safeLab();
+    if(l?.manualRuler?.dragging){
+      const r=l.manualRuler;
+      const dx=mouseX-r.dragStartX;
+      const dy=mouseY-r.dragStartY;
+      const minX=24, maxX=(typeof width!=="undefined"?width-24:980);
+      const minY=70, maxY=(typeof height!=="undefined"?height-70:650);
+      if(r.dragPart==="a") r.x1=Math.round(clamp(r.startX1+dx,minX,maxX));
+      else if(r.dragPart==="b") r.x2=Math.round(clamp(r.startX2+dx,minX,maxX));
+      else if(r.dragPart==="line"){
+        r.x1=Math.round(clamp(r.startX1+dx,minX,maxX));
+        r.x2=Math.round(clamp(r.startX2+dx,minX,maxX));
+        r.y=Math.round(clamp(r.startY+dy,minY,maxY));
+      }
+      ensureManualRuler();
+      renderManualMeasurementToolbar();
+      return false;
+    }
+    return prevMouseDragged?prevMouseDragged():undefined;
+  };
+
+  const prevMouseReleased=typeof mouseReleased==="function"?mouseReleased:null;
+  mouseReleased=function(){
+    const l=safeLab();
+    if(l?.manualRuler?.dragging){
+      l.manualRuler.dragging=false;
+      l.manualRuler.dragPart=null;
+      ensureManualRuler();
+      if(typeof addSystemLog==="function") addSystemLog(`学生调整了 A/B 距离尺，当前工具读数约 ${measuredLength()} px。`,{showInChat:false});
+      renderManualMeasurementToolbar();
+      return false;
+    }
+    return prevMouseReleased?prevMouseReleased():undefined;
+  };
+
+  const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+  applySceneUpdate=function(sceneUpdate){
+    if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+    if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+    const wants=sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+    const closes=sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false;
+    const l=safeLab(); if(!l) return;
+    if(wants){
+      setManualMeasurementMode("AI 已开启 A/B 距离尺。请拖动两端自己测量，不需要点击记录按钮。");
+    }
+    if(closes && !wants){
+      l.measurementMode=false; l.showRuler=false; l.showDistance=false; l.manualMeasurement={...(l.manualMeasurement||{}),toolVisible:false};
+      renderManualMeasurementToolbar();
+    }
+  };
+
+  const prevGetLabState=typeof getLabState==="function"?getLabState:null;
+  getLabState=function(){
+    const base=prevGetLabState?prevGetLabState():{};
+    const l=safeLab();
+    if(!l) return base;
+    ensureManualRuler();
+    const visible=toolVisible();
+    return {
+      ...base,
+      showDistance:false,
+      measurementMode:Boolean(visible),
+      showRuler:Boolean(visible),
+      measurementStep: visible ? "manual_readout" : "idle",
+      measurementRecords:null,
+      ruler:{
+        x1:Math.round(l.manualRuler.x1),
+        x2:Math.round(l.manualRuler.x2),
+        y:Math.round(l.manualRuler.y),
+        measuredLength:measuredLength(),
+        manualReadout:true,
+        measuringTarget:inferCurrentTarget()
+      },
+      manualMeasurement:{
+        toolVisible:Boolean(visible),
+        mode:"manual_ab_distance_readout",
+        recordingRequired:false,
+        systemRecordsData:false,
+        studentMustReportReadout:true,
+        measuredLength:measuredLength(),
+        inferredTarget:inferCurrentTarget()
+      }
+    };
+  };
+
+  const prevUpdateInfo=typeof updateInfo==="function"?updateInfo:null;
+  updateInfo=function(imageX){
+    // 不再把物距/像距直接显示给学生，避免变成“系统给答案”。真实数值仍保留在 labState 供物理模型使用。
+    const od=document.getElementById("object-distance");
+    const id=document.getElementById("image-distance");
+    const ht=document.getElementById("object-height");
+    if(od) od.textContent="用 A/B 尺测量";
+    if(id) id.textContent="用 A/B 尺测量";
+    if(ht && safeLab()) ht.textContent=`${Math.round(lab.tableY-lab.objectY)} px`;
+  };
+
+  window.recordMeasurementCapability=function(){
+    setManualMeasurementMode();
+    if(typeof addSystemLog==="function") addSystemLog("新版测量工具不会自动记录数据。请直接把你用 A/B 距离尺读出的物距和像距告诉 AI 导师。",{showInChat:true});
+  };
+
+  document.addEventListener("DOMContentLoaded",()=>{
+    installManualMeasureStyle();
+    renderManualMeasurementToolbar();
+  });
+})();
+
+</script>
 </body>
 </html>
