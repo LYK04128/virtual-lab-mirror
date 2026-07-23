@@ -2662,6 +2662,18 @@ document.addEventListener('input', function(e){
 @media(max-width:900px){
   .concept-task-meta-grid{grid-template-columns:1fr;}
 }
+
+/* ===== Core concept material grouping: global vs task-specific ===== */
+.material-grouped-wrapper{display:flex!important;flex-direction:column!important;gap:16px!important;}
+.material-group-section{border:1px solid rgba(56,189,248,.38)!important;background:rgba(8,47,73,.28)!important;border-radius:18px!important;padding:14px!important;}
+.material-group-title{color:#e0f2fe!important;font-size:19px!important;font-weight:950!important;margin:0 0 6px!important;}
+.material-group-desc{color:#94a3b8!important;font-size:13px!important;line-height:1.55!important;margin:0 0 12px!important;}
+.task-material-group{border:1px solid rgba(148,163,184,.22)!important;background:rgba(15,23,42,.72)!important;border-radius:16px!important;padding:12px!important;margin:12px 0!important;}
+.task-material-title{color:#a7f3d0!important;font-size:16px!important;font-weight:950!important;margin:0 0 8px!important;}
+.task-material-empty{color:#94a3b8!important;font-size:13px!important;line-height:1.55!important;border:1px dashed rgba(148,163,184,.22)!important;border-radius:12px!important;padding:10px!important;}
+.material-summary-grid.task-specific{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))!important;}
+.material-summary-grid.global-materials{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))!important;}
+
 </style>
 
 <script>
@@ -3080,122 +3092,302 @@ document.addEventListener('input', function(e){
     return new Map(asArray(s.coreConcepts||[]).map((c,i)=>[String(c.id||`concept_${i+1}`), c.name || c.definition || c.id]));
   }
 
+  function materialIdentityText(material={}){
+    // 只用“身份字段”判断器材本体，避免 role/affordance 里的教学概念把平面镜误判成尺子或辅助线。
+    return [material.id, material.materialId, material.name, material.title, material.label, material.type, material.kind]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function materialTeachingText(material={}){
+    return [
+      material.role,
+      material.affordance,
+      material.purpose,
+      material.cognitiveFunction,
+      material.operation,
+      ...(asArray(material.interactions)),
+      ...(asArray(material.evidenceSupported)),
+      ...(asArray(material.capturesConceptIds))
+    ].filter(Boolean).join(" ");
+  }
+
   function canonicalCoreMaterialName(name="", material={}){
-    const text=[name, material.role, material.affordance, material.purpose, material.cognitiveFunction].filter(Boolean).join(" ");
-    if(/尺|测量|距离|标尺/.test(text)) return "刻度尺";
-    if(/白纸|光屏|屏幕|承接|接收|探针/.test(text)) return "白纸/光屏";
-    if(/蜡烛|物体|参照物|模型|可移动|位置变化/.test(text)) return "蜡烛/可移动物体";
-    if(/平面镜|镜板|镜面|玻璃|反射界面/.test(text)) return "平面镜";
-    return "";
+    const identity=[name, material.id, material.materialId, material.name, material.title, material.label, material.type, material.kind]
+      .filter(Boolean)
+      .join(" ");
+    if(/平面镜|镜子|镜面|镜板|薄玻璃板|mirror/i.test(identity)) return "平面镜";
+    if(/蜡烛\/?可移动物体|可移动物体|镜前物体|真实物体|成像物体|实验对象|物体模型|candle|real[_-]?object/i.test(identity)) return "蜡烛/可移动物体";
+    if(/白纸|光屏|纸屏|屏幕|paper|screen|probe/i.test(identity)) return "白纸/光屏";
+    if(/A\/?B|甲\/?乙|刻度尺|直尺|距离尺|测距|标尺|ruler|scale/i.test(identity)) return "A/B 距离尺";
+    if(/对称辅助线|对称线|辅助线|symmetry/i.test(identity)) return "对称辅助线";
+    if(/光路提示|光线提示|光路|反射光|ray/i.test(identity)) return "光路提示";
+    if(/预测提示|提示语|prediction/i.test(identity)) return "预测提示";
+    return String(name || material.name || material.id || "").trim();
   }
 
   function defaultCoreMaterialCards(tasks=[], conceptIds=[]){
+    // 兜底只在大模型尚未生成 materialRegistry 时使用；它不参与真实分组判断。
     const taskIds=asArray(tasks).map((task,i)=>String(task.id||`task_${i+1}`));
     const ids=asArray(conceptIds);
     return [
-      {
-        id:"material_1",
-        name:"平面镜",
-        role:"学生以镜面为基准观察镜中像的位置变化，显化光的反射、虚像和物像关于镜面对称。",
-        appearsInTaskIds:taskIds,
-        capturesConceptIds:ids
-      },
-      {
-        id:"material_2",
-        name:"蜡烛/可移动物体",
-        role:"学生拖动物体并比较像的同步变化，显化物体与像的位置、大小和运动对应关系。",
-        appearsInTaskIds:taskIds,
-        capturesConceptIds:ids
-      },
-      {
-        id:"material_3",
-        name:"白纸/光屏",
-        role:"学生尝试在镜后承接镜中像，发现不能接到真实亮像，显化平面镜成的是虚像。",
-        appearsInTaskIds:taskIds,
-        capturesConceptIds:ids
-      },
-      {
-        id:"material_4",
-        name:"刻度尺",
-        role:"学生测量物体到镜面的距离和像到镜面的距离，显化物距等于像距。",
-        appearsInTaskIds:taskIds,
-        capturesConceptIds:ids
-      }
+      {id:"material_1",name:"平面镜",role:"固定镜面，是全阶段共同参照。",appearsInTaskIds:taskIds,capturesConceptIds:ids,visibleByDefault:true},
+      {id:"material_2",name:"蜡烛/可移动物体",role:"学生拖动它来观察镜中像的变化，是全阶段共同对象。",appearsInTaskIds:taskIds,capturesConceptIds:ids,visibleByDefault:true},
+      {id:"material_3",name:"白纸/光屏",role:"在需要检验像的位置或承接情况的任务中作为特殊参照。",appearsInTaskIds:[],capturesConceptIds:ids,visibleByDefault:false},
+      {id:"material_4",name:"A/B 距离尺",role:"在需要读数比较的任务中作为特殊测量工具。",appearsInTaskIds:[],capturesConceptIds:ids,visibleByDefault:false}
     ];
   }
 
   function compactCoreMaterialCards(registry=[], strategy={}){
+    // 旧函数保留给其他旧代码兼容，但核心器材页不再依赖它做分组。
     const tasks=asArray(strategy.externalizationTasks||[]);
     const conceptIds=[...new Set(tasks.flatMap(task=>asArray(task.conceptIds)))];
-    const defaults=defaultCoreMaterialCards(tasks, conceptIds);
-    const byName=new Map(defaults.map(item=>[item.name,item]));
-
-    asArray(registry).forEach((material)=>{
-      const canonical=canonicalCoreMaterialName(material.name||"", material);
-      if(!canonical)return;
-      const base=byName.get(canonical) || {name:canonical};
-      const role=String(material.role||material.affordance||"").trim();
-      byName.set(canonical,{
-        ...base,
-        ...material,
-        name:canonical,
-        role: role && role.length >= 14 ? role : base.role,
-        appearsInTaskIds:[...new Set([...(base.appearsInTaskIds||[]), ...asArray(material.appearsInTaskIds)])],
-        capturesConceptIds:[...new Set([...(base.capturesConceptIds||[]), ...asArray(material.capturesConceptIds)])]
-      });
+    const source=Array.isArray(registry)&&registry.length?registry:defaultCoreMaterialCards(tasks, conceptIds);
+    const seen=new Set();
+    return source.map((material,index)=>{
+      const name=canonicalCoreMaterialName(material.name||"", material);
+      return {...material, id:String(material.id||`material_${index+1}`), name};
+    }).filter((material)=>{
+      const key=materialDisplayKey(material);
+      if(!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
-
-    return defaults
-      .map(item=>byName.get(item.name) || item)
-      .slice(0,4)
-      .map((item,index)=>({ ...item, id:`material_${index+1}` }));
   }
 
   function materialConceptText(material={}, conceptMap=new Map()){
     const ids=asArray(material.capturesConceptIds||[]);
     const mapped=ids.map(id=>conceptMap.get(String(id))||"").filter(Boolean).slice(0,2).join("、");
     const name=String(material.name||"");
-    if(/白纸|光屏/.test(name)) return mapped || "虚像";
-    if(/尺|测量|距离/.test(name)) return mapped || "物距等于像距、平面镜成像的对称性";
-    if(/蜡烛|物体|移动/.test(name)) return mapped || "像与物的对应关系、像与物大小关系";
-    if(/镜|玻璃/.test(name)) return mapped || "光的反射、虚像、平面镜成像的对称性";
+    if(/白纸|光屏/.test(name)) return mapped || "虚像与像的位置检验";
+    if(/尺|测量|距离|A\/B/.test(name)) return mapped || "物距与像距比较";
+    if(/蜡烛|物体|移动/.test(name)) return mapped || "像与物的对应变化";
+    if(/镜|玻璃/.test(name)) return mapped || "平面镜成像的基本参照";
+    if(/对称/.test(name)) return mapped || "物像位置对应关系";
+    if(/光路|光线/.test(name)) return mapped || "光路机制解释";
     return mapped || "相关核心科学概念";
   }
 
   function materialOperationText(material={}){
     const name=String(material.name||"");
-    if(/白纸|光屏/.test(name)) return "移动到镜后尝试承接像，判断像能否形成在屏上。";
-    if(/尺|测量|距离/.test(name)) return "测量物体到镜面的距离和像到镜面的距离，比较二者是否相等。";
-    if(/蜡烛|物体|移动/.test(name)) return "拖动蜡烛或物体，观察镜中像的位置、大小和运动是否同步变化。";
-    if(/镜|玻璃/.test(name)) return "显示物与像关于镜面的对称关系，并作为垂直距离比较的基准。";
+    if(/白纸|光屏/.test(name)) return "在对应任务中移动到指定区域，观察纸面和画面变化，并把实际结果告诉导师。";
+    if(/尺|测量|距离|A\/B/.test(name)) return "拖动或读取 A/B 两端之间的距离，用于比较不同位置的读数。";
+    if(/蜡烛|物体|移动/.test(name)) return "拖动蜡烛或物体，观察镜中像的位置和运动变化。";
+    if(/镜|玻璃/.test(name)) return "作为固定镜面和全阶段参照，支持观察物体与镜中像的位置关系。";
+    if(/对称/.test(name)) return "在对应任务中打开，用来辅助比较镜面两侧的位置关系。";
+    if(/光路|光线/.test(name)) return "在对应任务中打开，用来观察光路提示并组织机制解释。";
     return material.role || material.affordance || "通过观察、比较或测量，把核心概念转化为可见证据。";
   }
 
-  window.renderMaterialSummaryCards = function(strategy){
+  function taskTitleForMaterialGroup(task={}, index=0){
+    return String(task.taskTitle || task.title || task.name || `任务${index+1}`).trim() || `任务${index+1}`;
+  }
+
+  function taskIdForMaterialGroup(task={}, index=0){
+    return String(task.id || task.taskId || `task_${index+1}`);
+  }
+
+  function taskTextForMaterialMatch(task={}){
+    return [
+      task.id,
+      task.taskId,
+      task.taskTitle,
+      task.title,
+      task.purpose,
+      task.intention,
+      task.expectedOutput,
+      ...(asArray(task.steps || task.keySteps)),
+      ...(asArray(task.evidenceToCollect || task.evidence)),
+      ...(asArray(task.requiredMaterialFunctions || task.materialFunctions)),
+      ...(asArray(task.requiredMaterials))
+    ].filter(Boolean).join(" ");
+  }
+
+  function materialTextForMatch(material={}){
+    return [
+      materialIdentityText(material),
+      materialTeachingText(material)
+    ].filter(Boolean).join(" ");
+  }
+
+  function materialDisplayKey(material={}){
+    return canonicalCoreMaterialName(material.name||"", material) || String(material.name || material.id || "").trim();
+  }
+
+  function isSpecialToolIdentity(material={}){
+    const identity=materialIdentityText(material);
+    return /白纸|光屏|纸屏|屏幕|paper|screen|probe|A\/?B|甲\/?乙|刻度尺|直尺|距离尺|测距|标尺|ruler|scale|对称辅助线|对称线|辅助线|symmetry|光路提示|光线提示|光路|反射光|ray|预测提示|prediction/i.test(identity);
+  }
+
+  function isBaseApparatusIdentity(material={}){
+    const identity=materialIdentityText(material);
+    return /平面镜|镜子|镜面|镜板|薄玻璃板|mirror|蜡烛\/?可移动物体|可移动物体|镜前物体|真实物体|成像物体|实验对象|物体模型|candle|real[_-]?object/i.test(identity);
+  }
+
+  function materialAppearsInAllTasks(material={}, tasks=[]){
+    const taskIds=tasks.map(taskIdForMaterialGroup);
+    const appears=asArray(material.appearsInTaskIds || material.taskIds || material.relatedTasks);
+    return !!taskIds.length && taskIds.every(id=>appears.includes(id));
+  }
+
+  function isGlobalMaterial(material={}, tasks=[]){
+    const scope=String(material.materialScope || material.scope || material.visibilityScope || "");
+    if(/task|specific|局部|任务|阶段/.test(scope)) return false;
+    if(isSpecialToolIdentity(material)) return false;
+    if(/global|common|all|全局|共同|全阶段|基础/.test(scope)) return true;
+    if(material.visibleByDefault===true && (isBaseApparatusIdentity(material) || materialAppearsInAllTasks(material,tasks))) return true;
+    if(isBaseApparatusIdentity(material) && materialAppearsInAllTasks(material,tasks)) return true;
+    return false;
+  }
+
+  function requiredMaterialTokens(task={}){
+    return asArray(task.requiredMaterials || task.materialIds || task.requiredMaterialIds)
+      .map(token=>String(token).trim())
+      .filter(Boolean);
+  }
+
+  function taskExplicitlyUsesMaterial(task={}, material={}){
+    const tokens=requiredMaterialTokens(task);
+    if(!tokens.length) return false;
+    const identityCandidates=[
+      material.id,
+      material.materialId,
+      material.name,
+      material.title,
+      materialDisplayKey(material),
+      canonicalCoreMaterialName(material.name||"", material)
+    ].filter(Boolean).map(String);
+    return tokens.some(token=>identityCandidates.includes(token));
+  }
+
+  function inferMaterialTaskIndex(material={}, tasks=[]){
+    if(!tasks.length) return -1;
+    const taskIds=tasks.map(taskIdForMaterialGroup);
+    const explicitIds=asArray(material.appearsInTaskIds || material.taskIds || material.relatedTasks);
+    for(let i=0;i<tasks.length;i++){
+      if(explicitIds.includes(taskIds[i]) || taskExplicitlyUsesMaterial(tasks[i], material)) return i;
+    }
+
+    const identity=materialIdentityText(material);
+    const teaching=materialTeachingText(material);
+    const text=identity + " " + teaching;
+    const rules=[];
+    if(/A\/?B|甲\/?乙|尺|刻度|测量|距离|ruler|scale/i.test(identity)) rules.push(/测量|距离|读数|A.?B|物距|像距|比较.*距离|等距/);
+    if(/白纸|光屏|纸屏|paper|screen|probe/i.test(identity)) rules.push(/白纸|光屏|纸屏|承接|接像|验证|参照|定位|镜后|虚像/);
+    if(/对称辅助线|对称线|辅助线|symmetry/i.test(identity)) rules.push(/对称|辅助线|对应|位置关系|镜面两侧|两侧/);
+    if(/光路提示|光线提示|光路|ray/i.test(identity)) rules.push(/光路|光线|反射|眼睛|视线|路径|延长线|机制|为什么/);
+    if(/预测提示|prediction/i.test(identity)) rules.push(/预测|猜想|会怎样|先判断/);
+
+    for(const pattern of rules){
+      const idx=tasks.findIndex(task=>pattern.test(taskTextForMaterialMatch(task)));
+      if(idx>=0) return idx;
+    }
+
+    // 最后只在身份文本无法判断时，允许教学文本帮助找首次任务。
+    if(/尺|测量|距离/.test(text)) return tasks.findIndex(task=>/测量|距离|读数|物距|像距|等距/.test(taskTextForMaterialMatch(task)));
+    if(/白纸|光屏|承接|虚像/.test(text)) return tasks.findIndex(task=>/白纸|光屏|承接|验证|镜后|虚像/.test(taskTextForMaterialMatch(task)));
+    return 0;
+  }
+
+  function normalizeMaterialRegistryForScope(strategy){
+    const tasks=asArray(strategy.externalizationTasks||[]);
+    const conceptIds=[...new Set(tasks.flatMap(task=>asArray(task.conceptIds)))];
+    const rawRegistry=Array.isArray(strategy.materialRegistry)&&strategy.materialRegistry.length
+      ? strategy.materialRegistry
+      : asArray(strategy.materials||[]).map((name,i)=>({id:`material_${i+1}`,name,role:"支持任务观察与记录",affordance:"帮助学生把现象转化为证据",interactions:[],appearsInTaskIds:[],capturesConceptIds:conceptIds}));
+    const source=rawRegistry.length ? rawRegistry : defaultCoreMaterialCards(tasks, conceptIds);
+    const seen=new Set();
+    const normalized=[];
+    source.forEach((raw,index)=>{
+      const name=canonicalCoreMaterialName(raw.name||"", raw);
+      const item={...raw, id:String(raw.id||`material_${index+1}`), name};
+      const key=materialDisplayKey(item);
+      if(!key || seen.has(key)) return;
+      seen.add(key);
+      normalized.push(item);
+    });
+    return normalized;
+  }
+
+  function groupMaterialsByTask(strategy){
     const s=compactPipelineStrategy(strategy || readStrategy());
+    const tasks=asArray(s.externalizationTasks||[]);
+    const normalized=normalizeMaterialRegistryForScope(s);
+    const global=[];
+    const globalKeys=new Set();
+    const usedKeys=new Set();
+    const taskSpecific=tasks.map((task,i)=>({task,index:i,materials:[]}));
+
+    for(const material of normalized){
+      const key=materialDisplayKey(material);
+      if(isGlobalMaterial(material,tasks)){
+        global.push(material);
+        globalKeys.add(key);
+        usedKeys.add(key);
+      }
+    }
+
+    for(const material of normalized){
+      const key=materialDisplayKey(material);
+      if(usedKeys.has(key) || globalKeys.has(key)) continue;
+      const idx=inferMaterialTaskIndex(material, tasks);
+      if(idx>=0 && taskSpecific[idx]){
+        taskSpecific[idx].materials.push(material);
+        usedKeys.add(key);
+      }
+    }
+
+    return {strategy:s, common:global, taskSpecific, all:normalized};
+  }
+
+  function materialCardHtml(m={}, conceptMap=new Map(), index=0){
+    const conceptText=materialConceptText(m, conceptMap);
+    const operationText=materialOperationText(m);
+    return `<div class="material-summary-card">
+      <div class="material-visual">${materialIconSvg(m.name||"")}</div>
+      <div class="material-info">
+        <div class="material-title">${escHtml(m.name||`器材${index+1}`)}</div>
+        <div class="material-concept-line"><span class="material-use-label">表现的概念：</span>${escHtml(conceptText)}</div>
+        <div class="material-operation-line"><span class="material-use-label">操作：</span>${escHtml(operationText)}</div>
+      </div>
+    </div>`;
+  }
+
+  window.renderMaterialSummaryCards = function(strategy){
+    const {strategy:s, common, taskSpecific, all}=groupMaterialsByTask(strategy || readStrategy());
     const host=document.getElementById("material-summary-cards");
     if(!host)return;
     const concepts=conceptNameMap(s);
-    const registry=Array.isArray(s.materialRegistry)&&s.materialRegistry.length
-      ? s.materialRegistry
-      : asArray(s.materials||[]).map((name,i)=>({id:`material_${i+1}`,name,role:"支持任务观察与记录",affordance:"帮助学生把现象转化为证据",interactions:[],appearsInTaskIds:[],capturesConceptIds:[]}));
-    const displayRegistry=compactCoreMaterialCards(registry, s);
-    if(!displayRegistry.length){
+    if(!all.length){
       host.innerHTML=`<div class="concept-hint">器材尚未生成。请点击“生成实验器材”。</div>`;
       return;
     }
-    host.innerHTML=`<div class="material-summary-grid">${displayRegistry.map((m,i)=>{
-      const conceptText=materialConceptText(m, concepts);
-      const operationText=materialOperationText(m);
-      return `<div class="material-summary-card">
-        <div class="material-visual">${materialIconSvg(m.name||"")}</div>
-        <div class="material-info">
-          <div class="material-title">${escHtml(m.name||`器材${i+1}`)}</div>
-          <div class="material-concept-line"><span class="material-use-label">表现的概念：</span>${escHtml(conceptText)}</div>
-          <div class="material-operation-line"><span class="material-use-label">操作：</span>${escHtml(operationText)}</div>
-        </div>
-      </div>`;
-    }).join("")}</div>`;
+
+    const commonHtml=common.length
+      ? `<div class="material-summary-grid global-materials">${common.map((m,i)=>materialCardHtml(m, concepts, i)).join("")}</div>`
+      : `<div class="task-material-empty">当前没有识别到贯穿全阶段的共同器材。</div>`;
+
+    const taskHtml=taskSpecific.length
+      ? taskSpecific.map(({task,index,materials})=>`<div class="task-material-group">
+          <div class="task-material-title">任务${index+1}：${escHtml(taskTitleForMaterialGroup(task,index))}</div>
+          ${materials.length
+            ? `<div class="material-summary-grid task-specific">${materials.map((m,i)=>materialCardHtml(m, concepts, i)).join("")}</div>`
+            : `<div class="task-material-empty">本任务无新增特殊器材，使用上方共同器材即可。</div>`}
+        </div>`).join("")
+      : `<div class="task-material-empty">任务尚未生成，暂不能按任务拆分特殊器材。</div>`;
+
+    host.innerHTML=`<div class="material-grouped-wrapper">
+      <section class="material-group-section">
+        <h3 class="material-group-title">全阶段共同器材</h3>
+        <p class="material-group-desc">这些器材贯穿整个实验，只在这里出现一次，不再重复列入每个任务的特殊器材。</p>
+        ${commonHtml}
+      </section>
+      <section class="material-group-section">
+        <h3 class="material-group-title">任务特殊器材</h3>
+        <p class="material-group-desc">只列出某个任务第一次需要的特殊器材；同一器材只出现一次。</p>
+        ${taskHtml}
+      </section>
+    </div>`;
   };
 
   window.strategyToForm = function(strategy){
@@ -6127,6 +6319,277 @@ document.addEventListener('input', function(e){
       localStorage.setItem("inquiryRoadmapTeacherText", localStorage.getItem(KEYS.teacherText) || "");
     }
   });
+})();
+</script>
+
+
+<script>
+/* ===== Route binding preservation final patch =====
+   保存/更新路线图时，只允许修改可编辑文本字段；sourceTaskIds、sourceTaskTitles、conceptIds、targetConcepts 等
+   由核心概念任务生成的绑定元数据必须从原路线继承，不能被 text-to-roadmap 结果清空。 */
+(function(){
+  if(window.__routeBindingPreservationPatchApplied) return;
+  window.__routeBindingPreservationPatchApplied = true;
+
+  const ROUTE_KEYS = {
+    current: "inquiryRoadmap_current",
+    legacy: "inquiryRoadmap",
+    textCurrent: "inquiryRoadmapTeacherText_current",
+    textLegacy: "inquiryRoadmapTeacherText",
+    metaCurrent: "routeMeta_current",
+    metaLegacy: "routeMeta",
+    stage: "currentStageIndex"
+  };
+
+  function readJson(key, fallback=null){
+    try{ const raw=localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }catch{ return fallback; }
+  }
+  function writeJson(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){ console.warn("save failed", key, e); }
+  }
+  function arrayFrom(value){
+    if(Array.isArray(value)) return value.map(v=>String(v||"").trim()).filter(Boolean);
+    if(typeof value === "string") return value.split(/[、,，;；\n]/).map(v=>v.trim()).filter(Boolean);
+    return [];
+  }
+  function cleanArray(value){
+    return arrayFrom(value).filter(v=>v && !/未指定|待明确|相关科学概念/.test(v));
+  }
+  function firstArray(){
+    for(const candidate of arguments){
+      const arr=cleanArray(candidate);
+      if(arr.length) return arr;
+    }
+    return [];
+  }
+  function routeKey(step={}, index=0){
+    return String(step.id || step.stageId || step.taskId || step.raw?.id || step.raw?.stageId || step.title || step.stageName || `__index_${index}`);
+  }
+  function routeTaskMap(){
+    try{
+      if(typeof window._routeTaskMap === "function") return window._routeTaskMap();
+    }catch(e){}
+    return new Map();
+  }
+  function routeConceptMap(){
+    try{
+      if(typeof window._routeConceptNameMap === "function") return window._routeConceptNameMap();
+    }catch(e){}
+    return new Map();
+  }
+  function inferConceptsFromSourceTaskIds(sourceTaskIds=[]){
+    const taskMap=routeTaskMap();
+    const conceptMap=routeConceptMap();
+    const names=[];
+    sourceTaskIds.forEach((id)=>{
+      const task=taskMap.get(String(id));
+      arrayFrom(task?.conceptIds || task?.dependsOnConceptIds).forEach((conceptId)=>{
+        const name=conceptMap.get(String(conceptId));
+        if(name) names.push(name);
+      });
+      cleanArray(task?.targetConcepts || task?.concepts || task?.conceptFocus).forEach((name)=>names.push(name));
+    });
+    return [...new Set(names)].filter(Boolean);
+  }
+  function sourceTitlesFromIds(sourceTaskIds=[]){
+    if(typeof window._prettyTaskLabel === "function"){
+      return sourceTaskIds.map(id=>window._prettyTaskLabel(id)).filter(Boolean);
+    }
+    return sourceTaskIds;
+  }
+
+  window.preserveRoadmapBindingFields = function(nextStep={}, previousStep={}){
+    const nextRaw = nextStep && typeof nextStep.raw === "object" ? nextStep.raw : {};
+    const previousRaw = previousStep && typeof previousStep.raw === "object" ? previousStep.raw : {};
+
+    const sourceTaskIds = firstArray(
+      nextStep.sourceTaskIds,
+      nextRaw.sourceTaskIds,
+      nextStep.taskIds,
+      previousStep.sourceTaskIds,
+      previousRaw.sourceTaskIds,
+      previousStep.taskIds
+    );
+    const sourceTaskTitles = firstArray(
+      nextStep.sourceTaskTitles,
+      nextRaw.sourceTaskTitles,
+      nextStep.sourceTasks,
+      previousStep.sourceTaskTitles,
+      previousRaw.sourceTaskTitles,
+      previousStep.sourceTasks,
+      sourceTitlesFromIds(sourceTaskIds)
+    );
+    const conceptIds = firstArray(
+      nextStep.conceptIds,
+      nextRaw.conceptIds,
+      nextStep.dependsOnConceptIds,
+      previousStep.conceptIds,
+      previousRaw.conceptIds,
+      previousStep.dependsOnConceptIds
+    );
+    const targetConcepts = firstArray(
+      nextStep.targetConcepts,
+      nextRaw.targetConcepts,
+      nextStep.concepts,
+      nextStep.conceptNames,
+      previousStep.targetConcepts,
+      previousRaw.targetConcepts,
+      previousStep.concepts,
+      previousStep.conceptNames,
+      inferConceptsFromSourceTaskIds(sourceTaskIds)
+    );
+
+    return {
+      ...previousStep,
+      ...nextStep,
+      sourceTaskIds,
+      sourceTaskTitles,
+      conceptIds,
+      targetConcepts,
+      raw: {
+        ...previousRaw,
+        ...nextRaw,
+        sourceTaskIds,
+        sourceTaskTitles,
+        conceptIds,
+        targetConcepts
+      }
+    };
+  };
+
+  window.mergeEditedRoadmapWithOriginal = function(editedRoadmap=[], originalRoadmap=[]){
+    const edited = Array.isArray(editedRoadmap) ? editedRoadmap : [];
+    const original = Array.isArray(originalRoadmap) ? originalRoadmap : [];
+    const originalByKey = new Map(original.map((step,index)=>[routeKey(step,index), step]));
+    return edited.map((editedStep,index)=>{
+      const oldStep = originalByKey.get(routeKey(editedStep,index)) || original[index] || {};
+      return window.preserveRoadmapBindingFields(editedStep, oldStep);
+    });
+  };
+
+  function readCurrentRoadmap(){
+    const lexicalRoadmap = (typeof roadmap !== "undefined" && Array.isArray(roadmap) && roadmap.length) ? roadmap : [];
+    const windowRoadmap = (Array.isArray(window.roadmap) && window.roadmap.length) ? window.roadmap : [];
+    const current = readJson(ROUTE_KEYS.current, []);
+    const legacy = readJson(ROUTE_KEYS.legacy, []);
+    return lexicalRoadmap.length ? lexicalRoadmap : windowRoadmap.length ? windowRoadmap : Array.isArray(current)&&current.length ? current : Array.isArray(legacy) ? legacy : [];
+  }
+
+  const previousNormalize = typeof normalizeRouteForStorage === "function" ? normalizeRouteForStorage : null;
+  window.normalizeRouteForStorage = normalizeRouteForStorage = function(list, previousList=[]){
+    const original = Array.isArray(list) ? list : [];
+    const previous = Array.isArray(previousList) && previousList.length ? previousList : original;
+    const base = previousNormalize ? previousNormalize(original) : original.map((s,i)=>({
+      id:s.id || `step_${i+1}`,
+      title:s.title || s.stageName || `步骤 ${i+1}`,
+      stageName:s.stageName || s.title || `步骤 ${i+1}`,
+      pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+      mechanismReference:s.mechanismReference || s.pedagogicalMove || "",
+      experimentTask:s.experimentTask || s.inquiryTask || "",
+      inquiryTask:s.inquiryTask || s.experimentTask || "",
+      tutorAction:s.tutorAction || s.aiTutorAction || s.starterPrompt || "",
+      starterPrompt:s.starterPrompt || s.tutorAction || s.aiTutorAction || "",
+      studentAction:s.studentAction || s.studentOperation || s.experimentTask || s.inquiryTask || "",
+      aiTutorOperations:Array.isArray(s.aiTutorOperations)?s.aiTutorOperations:(Array.isArray(s.tutorOperations)?s.tutorOperations:[]),
+      targetConcepts:Array.isArray(s.targetConcepts)?s.targetConcepts:(Array.isArray(s.concepts)?s.concepts:[]),
+      conceptIds:Array.isArray(s.conceptIds)?s.conceptIds:[],
+      sourceTaskIds:Array.isArray(s.sourceTaskIds)?s.sourceTaskIds:[],
+      sourceTaskTitles:Array.isArray(s.sourceTaskTitles)?s.sourceTaskTitles:[],
+      operationRouteSummary:s.operationRouteSummary || s.routeLogic || "",
+      expectedStudentThinkingBehavior:s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+      expectedThinkingBehavior:s.expectedThinkingBehavior || s.expectedStudentThinkingBehavior || s.studentThinkingBehavior || s.thinkingGoal || "",
+      thinkingGoal:s.thinkingGoal || s.expectedStudentThinkingBehavior || s.expectedThinkingBehavior || "",
+      advanceCondition:s.advanceCondition || (Array.isArray(s.completionEvidence)?s.completionEvidence.join("；"):""),
+      completionEvidence:Array.isArray(s.completionEvidence)?s.completionEvidence:(s.advanceCondition?[s.advanceCondition]:[]),
+      targetThinkingSkills:Array.isArray(s.targetThinkingSkills)?s.targetThinkingSkills:[],
+      allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+      requiredMaterials:Array.isArray(s.requiredMaterials)?s.requiredMaterials:[],
+      conflictSource:s.conflictSource || "",
+      dialogueMove:s.dialogueMove || s.pedagogicalMove || s.mechanismReference || "",
+      raw:s.raw || {}
+    }));
+    return window.mergeEditedRoadmapWithOriginal(base, previous);
+  };
+
+  function syncBothRouteStores(route, text){
+    const clean = window.normalizeRouteForStorage(route, readCurrentRoadmap());
+    try{ roadmap = clean; }catch(e){}
+    window.roadmap = clean;
+    writeJson(ROUTE_KEYS.current, clean);
+    writeJson(ROUTE_KEYS.legacy, clean);
+    const teacherTextValue = text || (typeof roadmapToLocalText === "function" ? roadmapToLocalText(clean) : "");
+    localStorage.setItem(ROUTE_KEYS.textCurrent, teacherTextValue);
+    localStorage.setItem(ROUTE_KEYS.textLegacy, teacherTextValue);
+    localStorage.setItem(ROUTE_KEYS.stage, "0");
+    return clean;
+  }
+
+  const previousSetStoredRoadmap = typeof setStoredRoadmap === "function" ? setStoredRoadmap : null;
+  window.setStoredRoadmap = setStoredRoadmap = function(list){
+    const previous = readCurrentRoadmap();
+    const clean = window.normalizeRouteForStorage(list || previous, previous);
+    return syncBothRouteStores(clean, typeof roadmapToLocalText === "function" ? roadmapToLocalText(clean) : "");
+  };
+
+  window._stepSourceTasks = function(s={}){
+    const ids = firstArray(s.sourceTaskIds, s.raw?.sourceTaskIds, s.taskIds);
+    const titles = firstArray(s.sourceTaskTitles, s.raw?.sourceTaskTitles, s.sourceTasks);
+    if(titles.length) return titles.join("、");
+    return ids.length ? sourceTitlesFromIds(ids).join("、") : "";
+  };
+  window._stepTargetConcepts = function(s={}){
+    const ids = firstArray(s.sourceTaskIds, s.raw?.sourceTaskIds, s.taskIds);
+    const concepts = firstArray(s.targetConcepts, s.raw?.targetConcepts, s.concepts, s.conceptNames, inferConceptsFromSourceTaskIds(ids));
+    return concepts.join("、");
+  };
+
+  window.saveTeacherText = saveTeacherText = async function(){
+    const status=document.getElementById("modal-status");
+    const editor=document.getElementById("teacher-roadmap-text");
+    const editedText=(editor?.value || "").trim();
+    const previousRoadmap=window.normalizeRouteForStorage(readCurrentRoadmap(), readCurrentRoadmap());
+    if(status) status.textContent="正在同步为系统参数，并保留任务/概念绑定...";
+    try{
+      const apiBase=(localStorage.getItem("API_BASE")||"http://localhost:3000").replace(/\/$/,"");
+      const routeMeta = readJson(ROUTE_KEYS.metaCurrent, readJson(ROUTE_KEYS.metaLegacy, {})) || {};
+      const response=await fetch(`${apiBase}/api/text-to-roadmap`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          teacherText:editedText,
+          previousRoadmap,
+          routeMeta,
+          conceptStrategy:routeMeta.conceptStrategy || routeMeta.conceptPackage?.rawStrategy || null,
+          conceptPackage:routeMeta.conceptPackage || null
+        })
+      });
+      const data=await response.json();
+      if(!response.ok || !data.ok) throw new Error(data.error || data.detail || "转换失败");
+      const merged=window.mergeEditedRoadmapWithOriginal(data.roadmap || previousRoadmap, previousRoadmap);
+      const clean=syncBothRouteStores(merged, data.teacherText || editedText || (typeof roadmapToLocalText === "function" ? roadmapToLocalText(merged) : ""));
+      if(editor) editor.value = typeof roadmapToLocalText === "function" ? roadmapToLocalText(clean) : (data.teacherText || editedText);
+      if(typeof renderRoadmap === "function") renderRoadmap();
+      if(typeof renderDiagram === "function") renderDiagram();
+      if(status) status.textContent="已保存，并同步到系统路线参数；原任务与显化概念绑定已保留。";
+    }catch(error){
+      console.error(error);
+      localStorage.setItem(ROUTE_KEYS.textCurrent, editedText);
+      localStorage.setItem(ROUTE_KEYS.textLegacy, editedText);
+      if(status) status.textContent="文字已保存，但转换为系统参数失败；原路线绑定未被覆盖。";
+    }
+  };
+
+  window.saveRoadmap = saveRoadmap = function(){
+    const clean = syncBothRouteStores(readCurrentRoadmap(), typeof roadmapToLocalText === "function" ? roadmapToLocalText(readCurrentRoadmap()) : "");
+    if(!clean.length){ alert("当前没有可保存的路线，请先生成路线。"); return; }
+    alert("路线已保存，原指定任务与显化概念绑定已保留。实验平台会使用这条路线。");
+  };
+
+  window.startExperiment = startExperiment = function(){
+    const clean = syncBothRouteStores(readCurrentRoadmap(), typeof roadmapToLocalText === "function" ? roadmapToLocalText(readCurrentRoadmap()) : "");
+    if(!clean.length){ alert("当前没有可用路线，请先生成路线图。"); return; }
+    location.href="mirror_lab.html";
+  };
 })();
 </script>
 

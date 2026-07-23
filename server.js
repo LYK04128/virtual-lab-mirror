@@ -7,8 +7,25 @@ import { fileURLToPath } from "url";
 import { buildTutorState } from "./tutor_state.js";
 import { invokeTutorGraph } from "./graph/index.js";
 import { setLegacyTutorLogic } from "./services/legacyTutorLogic.js";
+import { assessCompletionContract } from "./graph/nodes/routeSlotAssessment.js";
+import {
+  resolveSessionRoute,
+  getSessionRoute,
+  updateSessionRoutePosition,
+  applyRouteRevision,
+  startTeacherIntervention,
+  getActiveTeacherIntervention,
+  consumeTeacherIntervention,
+  clearTeacherIntervention,
+  saveFinalEvaluation,
+  getFinalEvaluation,
+  getSessionControlSnapshot,
+  resetSessionControl
+} from "./services/sessionControl.js";
+import { composeStudentFacingClosure } from "./services/finalClosure.js";
+import { shouldRouteContractVeto } from "./services/stageAuthorityPolicy.js";
 
-dotenv.config();
+dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), ".env") });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,7 +44,11 @@ const client = process.env.OPENAI_API_KEY
     })
   : null;
 
-const BUILD_TAG = "langgraph-capability-tutor-v6-worldmodel-evidence-report";
+const BUILD_TAG = "langgraph-phase1-6-no-student-facing-internal-guards";
+// LangGraph / route completion contracts are kept as shadow diagnostics in this stable version.
+// They may block an unsafe stage advance, but they must not replace the AI tutor's natural reply.
+// Re-enabling reply override caused student-facing system language such as "请补充当前任务还缺少的观察、操作或解释证据".
+const ENABLE_ROUTE_CONTRACT_REPLY_OVERRIDE = false;
 const sessionLogs = new Map();
 const sessionLearnerMemories = new Map();
 const sessionStatuses = new Map();
@@ -71,9 +92,9 @@ const MIRROR_SCHEMA = {
     predictionMode: "显示预测提示",
     promptOverlay: "显示预测或观察提示语",
     showSymmetryLine: "显示对称辅助线",
-    showDistance: "显示物距/像距测量",
-    measurementMode: "开启可拖动刻度尺测量模式",
-    showRuler: "显示可拖动刻度尺",
+    showDistance: "显示 A/B 双端点手动测距工具",
+    measurementMode: "开启 A/B 双端点手动测距工具",
+    showRuler: "显示 A/B 双端点手动测距工具",
     showProbeObject: "显示验证物体",
     showRay: "显示光路提示"
   }
@@ -105,7 +126,7 @@ const LAB_AFFORDANCE_MANIFESTS = {
       },
       {
         id: "draggable_ruler",
-        label: "可拖动刻度尺",
+        label: "A/B 双端点手动测距工具",
         canDrag: true,
         degreesOfFreedom: ["水平移动", "上下移动", "拖动端点改变测量区间"],
         requiresSceneUpdate: "measurementMode",
@@ -125,7 +146,7 @@ const LAB_AFFORDANCE_MANIFESTS = {
     visualSupports: [
       {
         id: "draggable_ruler_measurement",
-        label: "可拖动刻度尺测量辅助",
+        label: "A/B 双端点手动测距辅助",
         sceneUpdate: "measurementMode",
         exposes: ["学生拖动距离尺 A/B 两端对齐物距区间", "学生拖动距离尺 A/B 两端对齐像距区间", "学生读取 A-B 工具读数并口头比较"]
       },
@@ -727,8 +748,8 @@ function supportNames(keys = []) {
     promptOverlay: "屏幕提示语",
     showSymmetryLine: "对称辅助线",
     showDistance: "距离测量",
-    measurementMode: "可拖动刻度尺测量",
-    showRuler: "可拖动刻度尺",
+    measurementMode: "A/B 双端点手动测距",
+    showRuler: "A/B 距离尺",
     showProbeObject: "验证物体",
     showRay: "光路提示"
   };
@@ -888,7 +909,7 @@ function normalizeStepRoadmapItem(stage, index) {
     58
   );
   const targetConcepts = normalizeShortStringList(
-    stage.targetConcepts || stage.concepts || stage.conceptNames || stage.trainConcepts || [],
+    stage.targetConcepts || stage.raw?.targetConcepts || stage.concepts || stage.conceptNames || stage.trainConcepts || [],
     4,
     32
   );
@@ -930,8 +951,21 @@ function normalizeStepRoadmapItem(stage, index) {
       : [];
   const sourceTaskIds = Array.isArray(stage.sourceTaskIds)
     ? stage.sourceTaskIds.map(String).filter(Boolean)
-    : Array.isArray(stage.taskIds)
-      ? stage.taskIds.map(String).filter(Boolean)
+    : Array.isArray(stage.raw?.sourceTaskIds)
+      ? stage.raw.sourceTaskIds.map(String).filter(Boolean)
+      : Array.isArray(stage.taskIds)
+        ? stage.taskIds.map(String).filter(Boolean)
+        : [];
+
+  const sourceTaskTitles = normalizeShortStringList(
+    stage.sourceTaskTitles || stage.raw?.sourceTaskTitles || stage.sourceTasks || [],
+    8,
+    80
+  );
+  const conceptIds = Array.isArray(stage.conceptIds)
+    ? stage.conceptIds.map(String).filter(Boolean)
+    : Array.isArray(stage.raw?.conceptIds)
+      ? stage.raw.conceptIds.map(String).filter(Boolean)
       : [];
 
   const dialogueMove = DIALOGUE_MOVES.includes(stage.dialogueMove)
@@ -956,6 +990,8 @@ function normalizeStepRoadmapItem(stage, index) {
     allowedSceneUpdates,
     requiredMaterials,
     sourceTaskIds,
+    sourceTaskTitles,
+    conceptIds,
     dialogueMove,
 
     // compatibility fields for existing pages and tutor code
@@ -965,13 +1001,107 @@ function normalizeStepRoadmapItem(stage, index) {
     expectedThinkingBehavior: expectedStudentThinkingBehavior,
     starterPrompt: tutorAction,
     completionEvidence: advanceCondition ? [advanceCondition] : [],
-    mechanismReference: pedagogicalMove
+    mechanismReference: pedagogicalMove,
+    raw: stage.raw && typeof stage.raw === "object"
+      ? { ...stage.raw, sourceTaskIds, sourceTaskTitles, conceptIds, targetConcepts }
+      : { sourceTaskIds, sourceTaskTitles, conceptIds, targetConcepts }
   };
 }
 
 function normaliseRoadmap(roadmap) {
   if (!Array.isArray(roadmap) || roadmap.length === 0) return defaultRoadmap();
   return roadmap.map((stage, index) => normalizeStepRoadmapItem(stage, index));
+}
+
+function firstNonEmptyArray(...candidates) {
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) {
+      const values = candidate.map((item) => String(item || "").trim()).filter((item) => item && !/未指定|待明确|相关科学概念/.test(item));
+      if (values.length) return values;
+    }
+    if (typeof candidate === "string") {
+      const values = candidate.split(/[、,，;；\n]/).map((item) => item.trim()).filter(Boolean);
+      if (values.length) return values;
+    }
+  }
+  return [];
+}
+
+function routeIdentityKey(step = {}, index = 0) {
+  return String(
+    step.id ||
+    step.stageId ||
+    step.taskId ||
+    step.raw?.id ||
+    step.raw?.stageId ||
+    step.title ||
+    step.stageName ||
+    `__index_${index}`
+  );
+}
+
+function mergeEditedRoadmapWithPreviousBindings(editedRoadmap = [], previousRoadmap = []) {
+  const edited = Array.isArray(editedRoadmap) ? editedRoadmap : [];
+  const previous = Array.isArray(previousRoadmap) ? previousRoadmap : [];
+  const previousByKey = new Map(previous.map((step, index) => [routeIdentityKey(step, index), step]));
+
+  return edited.map((editedStep, index) => {
+    const previousStep = previousByKey.get(routeIdentityKey(editedStep, index)) || previous[index] || {};
+    const editedRaw = editedStep?.raw && typeof editedStep.raw === "object" ? editedStep.raw : {};
+    const previousRaw = previousStep?.raw && typeof previousStep.raw === "object" ? previousStep.raw : {};
+
+    const sourceTaskIds = firstNonEmptyArray(
+      editedStep?.sourceTaskIds,
+      editedRaw.sourceTaskIds,
+      editedStep?.taskIds,
+      previousStep?.sourceTaskIds,
+      previousRaw.sourceTaskIds,
+      previousStep?.taskIds
+    );
+    const sourceTaskTitles = firstNonEmptyArray(
+      editedStep?.sourceTaskTitles,
+      editedRaw.sourceTaskTitles,
+      editedStep?.sourceTasks,
+      previousStep?.sourceTaskTitles,
+      previousRaw.sourceTaskTitles,
+      previousStep?.sourceTasks
+    );
+    const conceptIds = firstNonEmptyArray(
+      editedStep?.conceptIds,
+      editedRaw.conceptIds,
+      editedStep?.dependsOnConceptIds,
+      previousStep?.conceptIds,
+      previousRaw.conceptIds,
+      previousStep?.dependsOnConceptIds
+    );
+    const targetConcepts = firstNonEmptyArray(
+      editedStep?.targetConcepts,
+      editedRaw.targetConcepts,
+      editedStep?.concepts,
+      editedStep?.conceptNames,
+      previousStep?.targetConcepts,
+      previousRaw.targetConcepts,
+      previousStep?.concepts,
+      previousStep?.conceptNames
+    ).filter((item) => !/未指定|待明确|相关科学概念/.test(item));
+
+    return normalizeStepRoadmapItem({
+      ...previousStep,
+      ...editedStep,
+      sourceTaskIds,
+      sourceTaskTitles,
+      conceptIds,
+      targetConcepts,
+      raw: {
+        ...previousRaw,
+        ...editedRaw,
+        sourceTaskIds,
+        sourceTaskTitles,
+        conceptIds,
+        targetConcepts
+      }
+    }, index);
+  });
 }
 
 function conceptNameMapFromStrategy(conceptStrategy = {}) {
@@ -1357,12 +1487,12 @@ const SCENE_SUPPORT_META = {
     stateKey: "showDistance"
   },
   measurementMode: {
-    label: "可拖动刻度尺测量",
+    label: "A/B 双端点手动测距",
     kind: "evidence_operation",
     stateKey: "measurementMode"
   },
   showRuler: {
-    label: "可拖动刻度尺",
+    label: "A/B 双端点手动测距工具",
     kind: "material_support",
     stateKey: "showRuler"
   },
@@ -1905,9 +2035,9 @@ function physicalBehaviorForMaterial(material = {}, experimentType = "plane_mirr
       blocksLineOfSight: false,
       measurementOnly: true,
       phenomenonRules: [
-        "刻度尺只用于 A-B 距离读数和距离比较。",
-        "刻度尺不能承接、遮挡或生成像。",
-        "刻度尺不参与接像失败反馈。"
+        "A/B 距离尺只用于 A-B 距离读数和距离比较。",
+        "A/B 距离尺不能承接、遮挡或生成像。",
+        "A/B 距离尺不参与接像失败反馈。"
       ]
     };
   }
@@ -1940,7 +2070,7 @@ function experimentPhysicsSpecForStrategy(strategy = {}, experimentType = "plane
       invalidClaims: [
         "白纸接到了平面镜中的像",
         "光屏上形成了平面镜的真实像",
-        "刻度尺可以接像",
+        "A/B 距离尺可以接像",
         "镜后真的存在一个物体"
       ],
       runtimeInvariant: "任何导师回复、器材行为和前端现象都必须服从 coreLaws；若生成内容与 coreLaws 冲突，后端必须修正。"
@@ -2280,7 +2410,7 @@ function materialNamesFromRegistry(materialRegistry = []) {
 function inferMaterialNameFromFunction(materialFunction = "") {
   const text = String(materialFunction || "").replace(/^\s*\d+[\.\、\)]?\s*/, "");
   if (/镜|反射|界面/.test(text)) return "平面镜";
-  if (/距离|测量|刻度|尺/.test(text)) return "刻度尺";
+  if (/距离|测量|刻度|尺/.test(text)) return "A/B 距离尺";
   if (/承接|接收|光屏|屏幕|白纸/.test(text)) return "白纸";
   if (/不同大小|大小不同|换物|替换|新物体|另一个物体|轮廓|等大|放大|缩小/.test(text)) return "不同大小物体";
   if (/移动|参照物|物体|蜡烛|位置/.test(text)) return "可移动物体";
@@ -2359,7 +2489,7 @@ function coreStudentMaterialRegistry(tasks = []) {
     },
     {
       id: "material_4",
-      name: "刻度尺",
+      name: "A/B 距离尺",
       role: "学生测量物体到镜面的距离和像到镜面的距离，显化物距等于像距。",
       affordance: "把位置关系转化为可比较的距离数据。",
       interactions: ["测量", "比较"],
@@ -2390,7 +2520,7 @@ function canonicalCoreMaterialName(material = {}) {
     material.affordance,
     material.cognitiveFunction
   ].filter(Boolean).join(" ");
-  if (/尺|测量|距离|标尺/.test(text)) return "刻度尺";
+  if (/尺|测量|距离|标尺/.test(text)) return "A/B 距离尺";
   if (/白纸|光屏|屏幕|承接|接收|探针/.test(text)) return "白纸";
   if (/不同大小|大小不同|换物|替换|新物体|另一个物体|轮廓|等大|放大|缩小/.test(text)) return "不同大小物体";
   if (/蜡烛|物体|参照物|模型|可移动|位置变化/.test(text)) return "蜡烛/可移动物体";
@@ -3734,7 +3864,7 @@ app.post("/api/text-to-roadmap", async (req, res) => {
 
     const raw = completion.choices?.[0]?.message?.content || "";
     const parsed = safeJsonParse(raw, null);
-    const roadmap = normaliseRoadmap(parsed?.roadmap || fallback);
+    const roadmap = mergeEditedRoadmapWithPreviousBindings(parsed?.roadmap || fallback, fallback);
 
     res.json({
       ok: true,
@@ -3845,6 +3975,10 @@ function sanitizeTutorReply(text = "", currentStage = {}, studentMessage = "") {
     [/导师需要[:：]?\s*/g, ""],
     [/AI导师需要[:：]?\s*/g, ""],
     [/expectedStudentThinkingBehavior|advanceCondition|roadmap|stageProgress|pedagogicalReason|experimentTask|tutorAction/g, ""],
+    [/missingSlots|completionContract|requiredSlots|routeContractAssessment|currentStageRuntime/g, ""],
+    [/请补充当前任务还缺少的观察、操作或解释证据。?/g, "请先完成这一步最关键的观察，再把你看到的结果告诉我。"],
+    [/当前阶段仍缺少[:：]?[^。！？]*[。！？]?/g, ""],
+    [/我们先不跳到后面，继续完成[“"][^”"]+[”"]。?/g, ""],
     [/让学生/g, "请你"],
     [/学生需要/g, "你可以"],
     [/学生应该/g, "你可以"],
@@ -3880,6 +4014,43 @@ function tutorStateAllowedActions(tutorState = {}) {
 
 function tutorStateControllerBlockers(tutorState = {}) {
   return Array.isArray(tutorState.controller?.blockers) ? tutorState.controller.blockers : [];
+}
+
+function buildStudentSafeFallbackFromGuidance({ routeGuidanceForModel = null, currentStage = {}, studentMessage = "" } = {}) {
+  const move = String(routeGuidanceForModel?.suggestedTutorMove || "").trim();
+  const learnerState = String(routeGuidanceForModel?.learnerState || "").trim();
+  const stageText = [currentStage?.title, currentStage?.stageName, currentStage?.studentAction, currentStage?.experimentTask].filter(Boolean).join(" ");
+  if (/拖动|移动|movement_observation|像.*动|预测/.test(move + " " + learnerState + " " + stageText)) {
+    return "你已经说出了预测。现在请实际拖动蜡烛一小段，先左右拖、再上下拖，观察镜中的像有没有跟着变化，然后把看到的结果告诉我。";
+  }
+  if (/测量|距离|读数|A.?B/.test(move + " " + learnerState + " " + stageText)) {
+    return "接下来请用 A/B 距离尺读出你要比较的两个距离，然后把两个读数和你的比较结果告诉我。";
+  }
+  if (/白纸|验证物体|参照/.test(move + " " + learnerState + " " + stageText)) {
+    return "接下来请移动白纸或验证物体到你认为合适的位置，观察它和镜中像的位置关系，再把实际看到的结果告诉我。";
+  }
+  if (/光路|反射|眼睛|延长线/.test(move + " " + learnerState + " " + stageText)) {
+    return "接下来请打开光路提示，沿着提示线观察光从哪里来、经过哪里、最后到哪里，再用自己的话描述这条路径。";
+  }
+  return studentFacingPromptFromStage({
+    stage: currentStage,
+    fallback: studentMessage ? "你已经说出了一部分想法。请继续根据画面完成这一步操作或观察，再把实际看到的结果告诉我。" : "请你先说说现在观察到了什么。"
+  });
+}
+
+function removeInternalGuardLanguage(text = "") {
+  let cleaned = strictStudentFacingCleanup(text);
+  for (const pattern of INTERNAL_GUARD_REPLY_PATTERNS) {
+    cleaned = cleaned.replace(pattern, "");
+  }
+  return cleaned.replace(/\s+/g, " ").trim();
+}
+
+function ensureStudentSafeReply({ reply = "", routeGuidanceForModel = null, currentStage = {}, studentMessage = "" } = {}) {
+  const original = String(reply || "").trim();
+  const cleaned = removeInternalGuardLanguage(original);
+  if (cleaned && !containsTeacherFacingLeak(cleaned)) return cleaned;
+  return buildStudentSafeFallbackFromGuidance({ routeGuidanceForModel, currentStage, studentMessage });
 }
 
 function groundReplyInTutorState(reply = "", { tutorState = {}, sceneUpdate = {} } = {}) {
@@ -3980,7 +4151,16 @@ function memoryForTutor(memory = {}) {
 }
 
 
+const INTERNAL_GUARD_REPLY_PATTERNS = [
+  /我们先不跳到后面，继续完成[“"][^”"]+[”"]。?\s*请补充当前任务还缺少的观察、操作或解释证据。?/g,
+  /请补充当前任务还缺少的观察、操作或解释证据。?/g,
+  /当前路线阶段尚未满足完成契约[^。！？]*[。！？]?/g,
+  /当前阶段仍缺少[:：]?[^。！？]*[。！？]?/g,
+  /缺少[:：]?\s*(?:real_ray_path|visual_inference|virtual_image_nature|prior_evidence_link|student_prediction|movement_observation|student_reported_object_distance|student_reported_image_distance|distance_comparison_statement)[^。！？]*[。！？]?/g,
+];
+
 const TEACHER_FACING_LEAK_PATTERNS = [
+  ...INTERNAL_GUARD_REPLY_PATTERNS,
   /让学生/g,
   /要求他/g,
   /要求学生/g,
@@ -3999,7 +4179,11 @@ function containsTeacherFacingLeak(text = "") {
 }
 
 function strictStudentFacingCleanup(text = "") {
-  return String(text || "")
+  let cleaned = String(text || "");
+  for (const pattern of INTERNAL_GUARD_REPLY_PATTERNS) {
+    cleaned = cleaned.replace(pattern, "");
+  }
+  return cleaned
     .replace(/让学生/g, "请你")
     .replace(/要求他/g, "请你")
     .replace(/要求学生/g, "请你")
@@ -4554,7 +4738,7 @@ function assessEvidenceOperations({ experimentType = "plane_mirror", labState = 
     nextAction: ok
       ? "当前阶段已经有可用的操作证据支架。请根据学生自己的观察、读数或解释判断是否推进。"
       : firstMissing?.studentFacingNextAction || "当前阶段不需要额外操作证据。",
-    instructionForModel: "阶段推进要看学生是否形成可解释的证据链。若当前阶段列出多个实验辅助，除非路线明确写着必须全部完成，否则任一合适证据支架满足即可继续；不要因为未打开其他可替代辅助而卡住。手动测量模式下系统不保存 measurementRecords；如果距离尺已显示，并且学生报告了测量读数、数量比较或等距结论，可将其视为有效证据；不要要求点击记录按钮或补 measurementRecords。"
+    instructionForModel: "阶段推进要看学生是否形成可解释的证据链。若当前阶段列出多个实验辅助，除非路线明确写着必须全部完成，否则任一合适证据支架满足即可继续；不要因为未打开其他可替代辅助而卡住。手动测量模式下系统不保存 measurementRecords；如果距离尺已显示，并且学生报告了测量读数、数量比较或等距结论，可将其视为有效证据；不要要求系统记录数据；只依据学生口头报告的读数。"
   };
 }
 
@@ -4688,7 +4872,7 @@ function emptyExperimentReport({ experimentTitle = "", roadmap = [], learnerMemo
   };
 }
 
-async function generateExperimentReportNode({ sessionId = "default", roadmap = [], conceptStrategy = null, rawConceptPackage = null, learnerMemory = {}, dialogueHistory = [], labState = {}, tutorState = {} } = {}) {
+async function generateExperimentReportNode({ sessionId = "default", roadmap = [], conceptStrategy = null, rawConceptPackage = null, learnerMemory = {}, dialogueHistory = [], labState = {}, tutorState = {}, finalEvaluation = null, finalStudentMessage = "" } = {}) {
   const fallback = emptyExperimentReport({
     experimentTitle: conceptStrategy?.experimentTitle || rawConceptPackage?.experimentTitle || tutorState?.lab?.labState?.experiment || "虚拟实验报告",
     roadmap,
@@ -4725,7 +4909,11 @@ async function generateExperimentReportNode({ sessionId = "default", roadmap = [
               teacherFeedback: "string"
             },
             learnerMemory: normalizeLearnerMemory(learnerMemory),
-            dialogueHistory: (dialogueHistory || []).slice(-24),
+            dialogueHistory: [
+              ...(dialogueHistory || []).slice(-23),
+              ...(finalStudentMessage ? [{ role: "student", content: finalStudentMessage }] : [])
+            ],
+            finalEvaluation,
             roadmap,
             conceptStrategy,
             conceptPackage: rawConceptPackage,
@@ -4751,6 +4939,135 @@ async function generateExperimentReportNode({ sessionId = "default", roadmap = [
     };
   } catch (error) {
     console.warn("[report generator failed]", error.message);
+    return fallback;
+  }
+}
+
+
+async function generateFinalEvaluationNode({
+  sessionId = "default",
+  roadmap = [],
+  learnerMemory = {},
+  dialogueHistory = [],
+  conceptStrategy = null,
+  rawConceptPackage = null,
+  labState = {},
+  tutorState = {},
+  stageAssessment = {},
+  physicsConsistency = {},
+  finalStudentMessage = ""
+} = {}) {
+  const fallback = {
+    status: "completed",
+    canGenerateReport: true,
+    evaluatedAt: new Date().toISOString(),
+    dimensions: {
+      conceptUnderstanding: {
+        label: "核心概念理解",
+        summary: "学生已经达到原 AI 导师判定的最终阶段完成条件。"
+      },
+      evidenceUse: {
+        label: "证据使用",
+        summary: "学生已经依据本轮实验中的操作、观察或测量形成解释。"
+      },
+      scientificExplanation: {
+        label: "科学解释",
+        summary: "学生已经完成最终解释，报告可以整理其证据链与结论。"
+      }
+    },
+    strengths: [],
+    improvementSuggestions: [],
+    studentFacingFeedback: "你已经完成了最后的解释，并能把本次实验中的操作、观察和证据联系起来。",
+    internalChecks: {
+      physicsConsistency: {
+        ok: physicsConsistency?.ok !== false,
+        contradictions: Array.isArray(physicsConsistency?.contradictions) ? physicsConsistency.contradictions : [],
+        checkedBy: "ai_tutor_world_model",
+        studentFacing: false
+      }
+    },
+    policy: "evaluation_runs_before_report_without_reopening_completed_stage"
+  };
+  if (!client) {
+    saveFinalEvaluation(sessionId, fallback);
+    return fallback;
+  }
+  try {
+    const completion = await withTimeout(client.chat.completions.create({
+      model: MODEL,
+      temperature: 0.2,
+      messages: [
+        {
+          role: "system",
+          content: [
+            "你是虚拟科学实验的最终学习评价器。",
+            "AI 导师已经依据原有阶段推进逻辑判定最后阶段完成；你的职责是先整理完整评价，再把评价交给报告生成器。",
+            "不得重新打开已经完成的阶段，不得要求学生补充名为‘物理一致性’的内容。",
+            "物理一致性是系统内部质量审计，只检查导师、实验现象和报告是否符合世界模型，不能作为学生评分项。",
+            "只评价学生学习表现：概念理解、证据使用、科学解释、探究过程。",
+            "必须生成 studentFacingFeedback：它是 AI 导师对学生最后回答和整个实验过程的自然收束性评价。",
+            "studentFacingFeedback 要先具体回应学生最后一句话；若表述不够严谨，应先肯定其抓住的正确线索，再由导师补充准确科学解释，不能把补全责任重新交给学生。",
+            "studentFacingFeedback 必须从实验过程出发，而不是只说‘已经完成’：先回应学生最后一句，再按‘做了什么操作—观察到什么现象或数据—这些证据支持什么结论’进行收束。",
+            "studentFacingFeedback 要具体点出本次实验已经完成的关键操作、观察、测量、验证和结论；至少包含一个具体操作和一个具体实验现象或数据，不能只使用‘操作、观察和证据联系起来’这类抽象套话。",
+            "studentFacingFeedback 不能要求学生回看、重做、补充或回答任何问题。",
+            "studentFacingFeedback 不能出现问号，也不能出现‘在生成报告前’‘还差一步’‘请再说明’等新任务语言。",
+            "不要在 studentFacingFeedback 中声称报告已经生成；系统会在报告真正生成后统一追加提示。",
+            "只返回 JSON，不要 markdown。"
+          ].join("\n")
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            requiredSchema: {
+              status: "completed",
+              canGenerateReport: true,
+              dimensions: {
+                conceptUnderstanding: { label: "核心概念理解", summary: "string" },
+                evidenceUse: { label: "证据使用", summary: "string" },
+                scientificExplanation: { label: "科学解释", summary: "string" },
+                inquiryProcess: { label: "探究过程", summary: "string" }
+              },
+              strengths: ["string"],
+              improvementSuggestions: ["string"],
+              studentFacingFeedback: "string"
+            },
+            latestStudentMessage: finalStudentMessage,
+            stageAssessment,
+            internalPhysicsAudit: physicsConsistency,
+            phenomenonFeedback: labState?.phenomenonFeedback || null,
+            learnerMemory: normalizeLearnerMemory(learnerMemory),
+            dialogueHistory: [
+              ...(dialogueHistory || []).slice(-29),
+              ...(finalStudentMessage ? [{ role: "student", content: finalStudentMessage }] : [])
+            ],
+            roadmap,
+            conceptStrategy,
+            conceptPackage: rawConceptPackage,
+            labState,
+            tutorStateSummary: {
+              task: tutorState?.task,
+              concept: tutorState?.concept,
+              learner: tutorState?.learner
+            }
+          })
+        }
+      ]
+    }), REPORT_GENERATION_TIMEOUT_MS, null, "final-evaluation");
+    const parsed = completion ? safeJsonParse(completion.choices?.[0]?.message?.content || "", null) : null;
+    const evaluation = {
+      ...fallback,
+      ...(parsed && typeof parsed === "object" ? parsed : {}),
+      status: "completed",
+      canGenerateReport: true,
+      evaluatedAt: new Date().toISOString(),
+      internalChecks: fallback.internalChecks,
+      policy: fallback.policy
+    };
+    saveFinalEvaluation(sessionId, evaluation);
+    return evaluation;
+  } catch (error) {
+    console.warn("[final evaluation failed]", error.message);
+    saveFinalEvaluation(sessionId, fallback);
     return fallback;
   }
 }
@@ -4803,6 +5120,157 @@ function normalizeTutorDecision(raw = {}, fallback = {}) {
   };
 }
 
+
+function slotLabelMapFromContract(contract = {}) {
+  const map = new Map();
+  for (const slot of Array.isArray(contract.requiredSlots) ? contract.requiredSlots : []) {
+    if (typeof slot === "string") map.set(slot, slot);
+    else if (slot && typeof slot === "object") map.set(String(slot.id || slot.label || ""), String(slot.label || slot.id || ""));
+  }
+  return map;
+}
+
+function guidanceForMissingSlot(slotId = "") {
+  const map = {
+    student_prediction: {
+      learnerState: "学生还没有明确说出自己的预测。",
+      tutorGoal: "先让学生在操作前表达自己的判断。",
+      suggestedTutorMove: "请用自然语言邀请学生说出：如果移动蜡烛，他认为镜中的像会怎样变化。",
+      suggestedSceneUpdate: { predictionMode: true }
+    },
+    movement_observation: {
+      learnerState: "学生已经表达了预测或想法，但还没有完成实际拖动物体后的观察报告。",
+      tutorGoal: "引导学生通过真实操作核对自己的预测。",
+      suggestedTutorMove: "请承认学生已经提出预测，然后让学生实际左右拖动、上下拖动蜡烛，观察镜中像是否跟着变化，并报告看到的现象。",
+      suggestedSceneUpdate: { predictionMode: true }
+    },
+    image_location_description: {
+      learnerState: "学生还没有清楚描述镜中像看起来在哪里。",
+      tutorGoal: "引导学生先把直观看到的位置说清楚。",
+      suggestedTutorMove: "请让学生观察镜子里的像，并用自己的话描述它看起来在镜面的哪一侧、哪个位置。"
+    },
+    image_not_touchable_question: {
+      learnerState: "学生还没有意识到‘看得见但不能直接触碰’这一现象差异。",
+      tutorGoal: "引导学生提出值得解释的问题，而不是直接给出虚像结论。",
+      suggestedTutorMove: "请让学生比较镜中像和真实物体：哪些地方像真实物体，哪些地方又不像。"
+    },
+    student_reported_object_distance: {
+      learnerState: "学生还没有报告物体到镜面的距离读数。",
+      tutorGoal: "引导学生自己使用 A/B 距离尺读取物距。",
+      suggestedTutorMove: "请让学生拖动 A、B 两端对齐物体和镜面之间的位置，读取 A-B 距离后告诉你。不要说系统会自动记录。",
+      suggestedSceneUpdate: { measurementMode: true, showRuler: true }
+    },
+    student_reported_image_distance: {
+      learnerState: "学生还没有报告像到镜面的距离读数。",
+      tutorGoal: "引导学生自己使用 A/B 距离尺读取像距。",
+      suggestedTutorMove: "请让学生把 A/B 距离尺移到镜面和镜中像对应位置之间，读取第二个距离并告诉你。不要直接给出现成数值。",
+      suggestedSceneUpdate: { measurementMode: true, showRuler: true }
+    },
+    distance_comparison_statement: {
+      learnerState: "学生已经可能有读数，但还没有把两侧距离进行比较。",
+      tutorGoal: "引导学生把读数关系转化为证据表达。",
+      suggestedTutorMove: "请让学生比较刚才两个读数是接近、相等还是不同，并说明这个比较支持或挑战了什么想法。"
+    },
+    two_sides_of_mirror: {
+      learnerState: "学生还没有说清楚物体和像分别位于镜面的哪一侧。",
+      tutorGoal: "引导学生整理空间位置关系。",
+      suggestedTutorMove: "请让学生看着画面描述真实物体和镜中像分别在镜面的哪一边。",
+      suggestedSceneUpdate: { showSymmetryLine: true }
+    },
+    symmetry_relation: {
+      learnerState: "学生还没有用自己的话概括物体和像相对于镜面的对应关系。",
+      tutorGoal: "引导学生从观察中整理位置对应，而不是直接告诉结论。",
+      suggestedTutorMove: "请让学生观察辅助线和拖动前后的变化，用自己的话说出两边位置有什么保持稳定的关系。",
+      suggestedSceneUpdate: { showSymmetryLine: true }
+    },
+    probe_or_paper_used: {
+      learnerState: "学生还没有使用白纸或验证物体进行位置检验。",
+      tutorGoal: "引导学生通过参照物核对自己看到的位置。",
+      suggestedTutorMove: "请让学生把白纸或验证物体拖到自己认为合适的位置附近，观察画面变化，再报告实际看到的结果。不要提前说白纸接不住像。",
+      suggestedSceneUpdate: { showProbeObject: true }
+    },
+    position_consistent_with_previous_evidence: {
+      learnerState: "学生还没有把白纸/验证物体观察与前面的距离或位置证据联系起来。",
+      tutorGoal: "引导学生把多个证据放在一起比较。",
+      suggestedTutorMove: "请让学生说明这次白纸或验证物体的观察结果，和前面的读数、位置辅助线观察是否一致。"
+    },
+    real_ray_path: {
+      learnerState: "学生还没有描述真实光路。",
+      tutorGoal: "引导学生按路径描述光从哪里来、经过哪里、到哪里去。",
+      suggestedTutorMove: "请打开或使用光路提示，让学生沿着提示线描述光从蜡烛到镜面再进入眼睛的过程。",
+      suggestedSceneUpdate: { showRay: true }
+    },
+    visual_inference: {
+      learnerState: "学生还没有解释为什么人会觉得像来自镜后。",
+      tutorGoal: "引导学生把反射光方向与视觉判断联系起来。",
+      suggestedTutorMove: "请让学生观察光路方向，并思考眼睛会沿着什么方向判断光好像从哪里来。不要直接替学生说出反向延长线结论。",
+      suggestedSceneUpdate: { showRay: true }
+    },
+    virtual_image_nature: {
+      learnerState: "学生还没有区分镜后位置和真实物体。",
+      tutorGoal: "引导学生用证据判断镜后是否真的有物体。",
+      suggestedTutorMove: "请让学生结合白纸/验证物体或光路观察，说说镜后那个位置是真有物体，还是只是看起来在那里。"
+    },
+    prior_evidence_link: {
+      learnerState: "学生还没有把最终解释与前面收集的证据链联系起来。",
+      tutorGoal: "引导学生用前面的观察、读数或位置检验支持自己的解释。",
+      suggestedTutorMove: "请让学生回顾前面的观察、读数或白纸检验，说明这些证据如何支持他的解释。"
+    }
+  };
+  return map[slotId] || {
+    learnerState: "学生当前阶段还有关键观察、操作或解释没有完成。",
+    tutorGoal: "根据路线目标设计下一步自然引导。",
+    suggestedTutorMove: "请承认学生已经完成的部分，再用一句清楚的话引导他完成当前阶段最关键的下一步。"
+  };
+}
+
+function mergeSceneUpdateHints(hints = []) {
+  return hints.reduce((acc, hint) => ({ ...acc, ...(hint?.suggestedSceneUpdate || {}) }), {});
+}
+
+function buildRouteGuidanceForModel({ routeContractAssessment = null, currentStageRuntime = null, studentMessage = "", labState = {}, currentStage = null } = {}) {
+  const contract = currentStageRuntime?.completionContract || null;
+  const missingSlots = Array.isArray(routeContractAssessment?.missingSlots) ? routeContractAssessment.missingSlots : [];
+  const satisfiedSlots = Array.isArray(routeContractAssessment?.satisfiedSlots) ? routeContractAssessment.satisfiedSlots : [];
+  const labelMap = slotLabelMapFromContract(contract || {});
+  const missingGuidance = missingSlots.map((slotId) => ({
+    slotId,
+    label: labelMap.get(slotId) || slotId,
+    ...guidanceForMissingSlot(slotId)
+  }));
+  const primary = missingGuidance[0] || null;
+  const complete = routeContractAssessment ? routeContractAssessment.complete === true : null;
+  return {
+    purpose: "internal_model_guidance_only",
+    visibilityRule: "只供大模型理解学生状态和规划下一步，不得逐字输出给学生。",
+    currentStageTitle: currentStageRuntime?.title || currentStage?.stageName || currentStage?.title || "当前阶段",
+    contractType: contract?.contractType || null,
+    complete,
+    canAdvanceSuggestion: complete === true,
+    satisfiedSlots,
+    missingSlots,
+    missingSlotLabels: missingSlots.map((slotId) => labelMap.get(slotId) || slotId),
+    learnerState: primary?.learnerState || (complete ? "学生已经满足当前阶段的主要完成条件。" : "当前阶段暂未形成明确完成判断。"),
+    tutorGoal: primary?.tutorGoal || (complete ? "可以进行阶段小结或准备进入下一阶段。" : "继续围绕当前阶段目标进行自然引导。"),
+    suggestedTutorMove: primary?.suggestedTutorMove || (complete ? "请简短确认学生已经完成当前阶段，并自然连接到下一步。" : "请承认学生已有表达，再引导他完成当前阶段最关键的下一步。"),
+    suggestedSceneUpdate: mergeSceneUpdateHints(missingGuidance),
+    doNotSayToStudent: [
+      "不要说 missingSlots、completionContract、requiredSlots、routeContractAssessment 等内部字段。",
+      "不要说‘缺少证据’、‘请补充当前任务还缺少的观察、操作或解释证据’这类系统门控话术。",
+      "不要把阶段判断、推进条件或 slot 名称直接告诉学生。",
+      "不要替学生直接说出标准结论；要把内部判断转化成可操作的下一步观察或表达引导。"
+    ],
+    studentMessage,
+    labStateSummary: {
+      predictionMode: Boolean(labState.predictionMode),
+      showSymmetryLine: Boolean(labState.showSymmetryLine),
+      measurementMode: Boolean(labState.measurementMode || labState.showRuler || labState.showDistance),
+      showProbeObject: Boolean(labState.showProbeObject),
+      showRay: Boolean(labState.showRay)
+    }
+  };
+}
+
 async function runLegacyTutorLogicImplementation(reqBody = {}) {
   const req = { body: reqBody || {} };
   const {
@@ -4815,7 +5283,14 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
     conceptStrategy: rawConceptStrategy = null,
     confirmedConceptStrategy: rawConfirmedConceptStrategy = null,
     conceptPackage: rawConceptPackage = null,
-    sessionStatus: requestedSessionStatus = null
+    executableRoadmap = [],
+    currentStageRuntime = null,
+    dialoguePolicy = null,
+    measurementToolContract = null,
+    routeConstrainedDialogue = false,
+    sessionStatus: requestedSessionStatus = null,
+    teacherIntervention = null,
+    routeVersion = 1
   } = req.body || {};
 
   if (!studentMessage.trim()) {
@@ -4861,6 +5336,7 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
   const maxStageIndex = Math.max(roadmap.length - 1, 0);
   const safeStageIndex = studentMessage === "__OPENING__" ? 0 : Math.max(0, Math.min(Number(currentStageIndex) || 0, maxStageIndex));
   const currentStage = roadmap[safeStageIndex];
+  const isFinalStageNow = safeStageIndex >= maxStageIndex;
   const recentTutorQuestions = getRecentTutorQuestions(dialogueHistory);
   const supportiveSceneUpdate = studentMessage === "__OPENING__" ? {} : inferSupportiveSceneUpdate({ currentStage, labState, studentMessage });
   const previousLearnerMemory = normalizeLearnerMemory(sessionLearnerMemories.get(sessionId) || {});
@@ -4952,6 +5428,34 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
     } };
   }
 
+  let preModelRouteContractAssessment = null;
+  if (currentStageRuntime?.completionContract?.requiredSlots?.length && currentStageRuntime.completionContract.minimumPolicy !== "legacy_allowed") {
+    preModelRouteContractAssessment = assessCompletionContract({
+      contract: currentStageRuntime.completionContract,
+      state: {
+        request: { studentMessage, message: studentMessage, dialogueHistory },
+        learner: { studentMessage, dialogueHistory, memory: previousLearnerMemory },
+        lab: { labState },
+        route: { currentStageRuntime }
+      },
+      body: { learnerMemory: previousLearnerMemory },
+      includeTutorReply: false
+    });
+  }
+  const routeGuidanceForModel = buildRouteGuidanceForModel({
+    routeContractAssessment: isFinalStageNow ? null : preModelRouteContractAssessment,
+    currentStageRuntime,
+    studentMessage,
+    labState,
+    currentStage
+  });
+  if (isFinalStageNow) {
+    routeGuidanceForModel.finalStagePolicy = {
+      mode: "student_facing_closing_assessment",
+      instruction: "最终阶段只判断当前解释是否已形成核心因果线索。先前已完成阶段的操作和证据由会话历史汇总，不要求学生重新口头复述。若学生最后回答不够严谨但已抓住正确方向，导师可以在收束评价中补全准确表述并完成实验。"
+    };
+  }
+
   const tutorContextForModel = {
     role: "context_orchestrator_output",
     designPrinciple: "后端只提供上下文、学生记忆、实验状态和路线约束；教学判断由 AI 导师基于上下文完成。",
@@ -4959,6 +5463,12 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
     tutorState,
     currentStage,
     currentStageIndex: safeStageIndex,
+    routeConstrainedDialogue: Boolean(routeConstrainedDialogue || currentStageRuntime),
+    executableRoadmap,
+    currentStageRuntime,
+    routeGuidanceForModel,
+    dialoguePolicy,
+    measurementToolContract,
     stageRequirements: {
       requiredExperimentBehaviours: currentStage.requiredExperimentBehaviours || currentStage.experimentTask || currentStage.studentAction || currentStage.action || "",
       expectedConceptExpression: currentStage.expectedConceptExpression || currentStage.expectedStudentThinkingBehavior || currentStage.advanceCondition || "",
@@ -4982,6 +5492,9 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       physicsConsistency,
       evidenceOperationAssessment,
       capabilityStageGatePreview,
+      currentStageRuntime,
+      dialoguePolicy,
+      measurementToolContract,
       phenomena: tutorState.phenomena,
       labState
     },
@@ -4991,7 +5504,15 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       studentMessage
     },
     supportiveSceneUpdate,
-    visualSupportPlan
+    visualSupportPlan,
+    teacherIntervention: teacherIntervention && teacherIntervention.status === "active"
+      ? {
+          instruction: teacherIntervention.instruction,
+          scope: teacherIntervention.scope,
+          holdStage: teacherIntervention.holdStage === true
+        }
+      : null,
+    routeVersion
   };
 
   const payload = {
@@ -5015,7 +5536,7 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
         evidenceUsedInExplanation: "boolean: 学生是否把实验现象/证据用于解释，而不只是空泛表态",
         physicsConsistent: "boolean: 学生科学主张是否与 experimentWorldModel.invariants 一致；若 physicsConsistency.ok=false 则必须 false",
         operationEvidenceSatisfied: "boolean: 如果 evidenceOperationAssessment.requiresOperation=true，是否已经完成对应操作证据链",
-        canAdvance: "boolean: 只有当前三项足够支持阶段目标，且 physicsConsistency.ok=true，且 evidenceOperationAssessment.ok=true 时才 true；__OPENING__ 必须 false",
+        canAdvance: "boolean: 只有当前三项足够支持阶段目标，且 currentStageRuntime.completionContract 的必需证据槽位已经满足，且 physicsConsistency.ok=true，且 evidenceOperationAssessment.ok=true 时才 true；__OPENING__ 必须 false",
         missingReason: "string: 如果不能推进，还缺什么，优先说明缺少的操作证据或待修正的科学主张",
         reasoning: "string: 简短说明判断依据，不要暴露给学生"
       },
@@ -5056,8 +5577,16 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
             "你必须读取 experimentContext.experimentWorldModel：它描述当前实验的实体、物理不变量和证据结构。不要凭常识编造实验中不存在的现象。",
             "你必须读取 experimentContext.studentClaims、physicsConsistency 和 evidenceOperationAssessment：学生自然语言先被转成科学主张，再与实验世界模型和操作证据链比较。",
             "如果 physicsConsistency.ok=false，不能判定阶段完成；请围绕冲突主张帮助学生重述科学机制，而不是直接给标准答案。",
-            "如果 evidenceOperationAssessment.requiresOperation=true 且 ok=false，请先确认测量工具或可视化支架是否已经显示。若 evidenceCombinationMode=any_sufficient，当前阶段的多个辅助是可替代证据来源，不要因为其他辅助没打开就卡住。手动测量模式不保存 measurementRecords，也没有记录按钮；不要要求学生补系统记录。若距离尺已显示且学生报告了物距/像距读数或等距比较结论，可以把学生报告作为证据继续推进。",
+            "如果 evidenceOperationAssessment.requiresOperation=true 且 ok=false，请先确认测量工具或可视化支架是否已经显示。若 evidenceCombinationMode=any_sufficient，当前阶段的多个辅助是可替代证据来源，不要因为其他辅助没打开就卡住。手动测量模式不保存 measurementRecords，也系统不会自动记录数据；不要要求学生补系统记录。若距离尺已显示且学生报告了物距/像距读数或等距比较结论，可以把学生报告作为证据继续推进。",
             "不要把任何特定实验行为写成固定套路；具体要观察、操作、比较、解释什么，必须从 currentStage、tutorState.task、tutorState.concept、activeMaterials、allowedActions、phenomena 和 learnerMemory 中推断。",
+            "如果 tutorContextForModel.currentStageRuntime 存在，你必须把它视为前两个模块生成的本轮路线约束：只围绕 taskGoal、expectedStudentActions、evidenceSlots、conceptSlots 和 allowedTutorMoves 引导学生。",
+            "你不能触发 currentStageRuntime.forbiddenTutorMoves；不能跳到路线图未授权阶段；不能请求 currentStageRuntime.allowedSceneUpdates 之外的实验辅助。",
+            "completionContract 只用于帮助理解当前阶段，不得覆盖你基于完整上下文作出的阶段判断。最终阶段不得因为先前阶段的证据没有被学生再次口头复述而要求学生回看或重做。",
+            "当处于最终阶段、学生已经说出核心因果线索且前序操作与证据已在会话历史中完成时，你可以在 summarize_learning 中肯定其观察并补全严格科学表述，同时把 stageAssessment.canAdvance 设为 true；不要再发起新的实验任务。",
+            "如果 tutorContextForModel.routeGuidanceForModel 存在，你必须把它当作内部教学引导：它说明学生已经满足哪些证据槽、还缺什么、下一步最好怎样引导。",
+            "routeGuidanceForModel 只能帮助你规划 dialoguePlanning 和自然 reply，绝不能逐字输出；不要向学生说 missingSlots、completionContract、requiredSlots、缺少证据、补充当前任务还缺少的观察操作或解释证据。",
+            "当 routeGuidanceForModel.canAdvanceSuggestion=false 时，你的 reply 应承认学生已完成的部分，并用学生能听懂的一句话引导他完成 suggestedTutorMove 指向的下一步操作、观察或解释。",
+            "如果 tutorContextForModel.teacherIntervention 存在，只把它作为本轮回复和支架方式的教师约束；除非 holdStage=true，否则不得因此改变 stageAssessment.canAdvance。不要向学生暴露教师介入对象或内部字段。",
             "你必须先更新学生学习记忆：学生已经做过什么、观察到什么、说过哪些核心概念相关表达、哪些问题已经回答过、是否困惑或烦躁。",
             "你必须根据当前阶段要求判断是否推进：只有当学生完成该阶段要求的实验行为/观察行为，并说出了与本阶段核心概念相关的信息，且能把证据用于解释时，stageAssessment.canAdvance 才能为 true。",
             "如果学生已经回答过某个问题或表达过某个证据，不要再要求他重复；应承认已有内容，然后基于缺失点自然推进。",
@@ -5161,6 +5690,39 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       stageAssessment.operationEvidenceSatisfied = true;
     }
 
+    let routeContractAssessment = null;
+    if (currentStageRuntime?.completionContract?.requiredSlots?.length && currentStageRuntime.completionContract.minimumPolicy !== "legacy_allowed") {
+      const candidateLearnerMemory = mergeLearnerMemory(previousLearnerMemory, decision.learnerMemoryUpdate || {});
+      routeContractAssessment = assessCompletionContract({
+        contract: currentStageRuntime.completionContract,
+        state: {
+          request: { studentMessage, message: studentMessage, dialogueHistory },
+          learner: { studentMessage, dialogueHistory, memory: candidateLearnerMemory },
+          lab: { labState },
+          route: { currentStageRuntime }
+        },
+        body: { learnerMemory: candidateLearnerMemory },
+        includeTutorReply: false
+      });
+      if (shouldRouteContractVeto({
+        isFinalStage: isFinalStageNow,
+        routeContractComplete: routeContractAssessment.complete,
+        tutorCanAdvance: stageAssessment.canAdvance,
+        finalCompletionForce: finalCompletionDecision.force
+      })) {
+        stageAssessment.canAdvance = false;
+        stageAssessment.missingReason = "当前路线阶段还需要继续完成本步操作、观察或解释。";
+        stageAssessment.reasoning = `${stageAssessment.reasoning || ""}；路线约束只作为内部判断：继续当前阶段。`.trim();
+        finalCompletionDecision.force = false;
+        finalCompletionDecision.reason = "route_contract_blocked_shadow";
+        decision.dialoguePlanning.primaryDialogueIntent = "scaffold_explanation";
+        decision.dialoguePlanning.nextTutorGoal = routeGuidanceForModel.suggestedTutorMove || "根据当前阶段缺失的操作、观察或解释继续自然引导学生。";
+        decision.routeContractReplyOverrideSuppressed = true;
+        // 只把完成契约作为 shadow/安全推进判断，不再覆盖大模型导师回复。
+        // 这里绝不调用 replyForMissingSlot；任何 completionContract/missingSlots 都只能进入 debug 或 routeGuidanceForModel。
+      }
+    }
+
     const modelCanAdvance = studentMessage !== "__OPENING__" && capabilityStageGate.ok && (Boolean(stageAssessment.canAdvance) || finalCompletionDecision.force);
     const routeDecision = routeAfterStageAssessment({
       canAdvance: modelCanAdvance,
@@ -5219,10 +5781,33 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       currentStage: stageForScene,
       studentMessage
     });
+    cleanedReply = ensureStudentSafeReply({
+      reply: cleanedReply,
+      routeGuidanceForModel,
+      currentStage: stageForScene,
+      studentMessage
+    });
 
     let experimentReport = null;
+    let finalEvaluation = null;
     let sessionStatusForResponse = routeDecision.sessionStatus;
     if (routeDecision.shouldGenerateReport) {
+      // Important invariant: the original tutor's final-stage decision remains authoritative.
+      // Final evaluation runs before report generation, but it never reopens or cancels a stage
+      // that the stable tutor has already completed.
+      finalEvaluation = await generateFinalEvaluationNode({
+        sessionId,
+        roadmap,
+        conceptStrategy,
+        rawConceptPackage,
+        learnerMemory: updatedLearnerMemory,
+        dialogueHistory,
+        labState,
+        tutorState,
+        stageAssessment,
+        physicsConsistency,
+        finalStudentMessage: studentMessage
+      });
       experimentReport = await generateExperimentReportNode({
         sessionId,
         roadmap,
@@ -5231,21 +5816,34 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
         learnerMemory: updatedLearnerMemory,
         dialogueHistory,
         labState,
-        tutorState
+        tutorState,
+        finalEvaluation,
+        finalStudentMessage: studentMessage
       });
+      experimentReport = {
+        ...(experimentReport || {}),
+        finalEvaluation
+      };
       sessionStatusForResponse = "completed";
       sessionStatuses.set(sessionId, "completed");
       sessionReports.set(sessionId, experimentReport);
       normalisedStageProgress.sessionStatus = "completed";
       normalisedStageProgress.experimentCompleted = true;
       normalisedStageProgress.reportGenerated = true;
-      cleanedReply = "你已经完成本次实验探究。我已经根据你的操作、观察和解释整理了一份实验报告。";
+      cleanedReply = composeStudentFacingClosure({
+        evaluation: finalEvaluation,
+        report: experimentReport,
+        studentMessage,
+        dialogueHistory,
+        sessionLogs: sessionLogs.get(sessionId) || []
+      });
     } else {
       sessionStatuses.set(sessionId, sessionStatusForResponse);
     }
 
     const replyReferencedSceneUpdate = sceneUpdateFromReplyReferences(cleanedReply, stageForScene, labState);
-    const groundedReply = groundReplyInTutorState(enforceOneQuestion(cleanedReply), {
+    const replyForGrounding = routeDecision.shouldGenerateReport ? cleanedReply : enforceOneQuestion(cleanedReply);
+    const groundedReply = groundReplyInTutorState(replyForGrounding, {
       tutorState: {
         ...tutorState,
         learner: {
@@ -5255,7 +5853,12 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       },
       sceneUpdate: { ...nextStageSceneUpdate, ...replyReferencedSceneUpdate, ...(decision.sceneUpdate || {}) }
     });
-    const finalStudentReply = groundedReply.reply;
+    const finalStudentReply = ensureStudentSafeReply({
+      reply: groundedReply.reply,
+      routeGuidanceForModel,
+      currentStage: stageForScene,
+      studentMessage
+    });
 
     console.log("\n===== AI FINAL REPLY TO FRONTEND =====");
     console.log(finalStudentReply);
@@ -5281,7 +5884,8 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
       exportReady: Boolean(experimentReport),
       experimentReport,
       report: experimentReport,
-      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse })
+      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse }),
+      finalEvaluation
     };
 
     saveLog(sessionId, {
@@ -5352,6 +5956,18 @@ async function runLegacyTutorLogicImplementation(reqBody = {}) {
         evidenceOperationAssessment,
         capabilityStageGate,
         finalCompletionDecision,
+        routeConstrainedDialogue: {
+          executableRoadmap,
+          currentStageRuntime,
+          dialoguePolicy,
+          measurementToolContract,
+          preModelRouteContractAssessment,
+          routeContractAssessment,
+          routeGuidanceForModel,
+          replyOverrideEnabled: ENABLE_ROUTE_CONTRACT_REPLY_OVERRIDE,
+          replyOverrideSuppressed: decision.routeContractReplyOverrideSuppressed === true,
+          guidanceMode: "internal_model_guidance_only"
+        },
         bridgeAdvanceDecision,
         modelDecision: { stageAssessment: decision.stageAssessment, dialoguePlanning: decision.dialoguePlanning }
       },
@@ -5380,26 +5996,65 @@ function normalizeTutorGraphHttpOutput(output = {}) {
 }
 
 app.post("/api/tutor", async (req, res) => {
+  const incoming = req.body || {};
+  const sessionId = incoming.sessionId || "default";
+  const routeState = resolveSessionRoute(sessionId, incoming.roadmap || [], incoming.currentStageIndex || 0, {
+    reset: incoming.studentMessage === "__OPENING__"
+  });
+  const teacherIntervention = getActiveTeacherIntervention(sessionId);
+  const request = {
+    ...incoming,
+    roadmap: routeState.revisions.length ? routeState.activeRoadmap : (incoming.roadmap || routeState.activeRoadmap),
+    routeVersion: routeState.routeVersion,
+    teacherIntervention
+  };
+
+  const finalizeBody = (body = {}) => {
+    let nextBody = { ...body };
+    // Only an explicit teacher hold may pause a stage. With no intervention, the original
+    // stageProgress object is returned untouched.
+    if (teacherIntervention?.holdStage === true && nextBody.stageProgress?.shouldAdvance === true) {
+      nextBody = {
+        ...nextBody,
+        stageProgress: {
+          ...nextBody.stageProgress,
+          shouldAdvance: false,
+          nextStageIndex: incoming.currentStageIndex || 0,
+          evidence: `${nextBody.stageProgress.evidence || ""}；教师本轮明确要求暂时停留当前阶段。`
+        }
+      };
+    }
+    const committedIndex = nextBody.stageProgress?.shouldAdvance
+      ? nextBody.stageProgress.nextStageIndex
+      : (incoming.currentStageIndex || 0);
+    const updatedRoute = updateSessionRoutePosition(sessionId, committedIndex) || routeState;
+    if (teacherIntervention && incoming.studentMessage !== "__OPENING__") consumeTeacherIntervention(sessionId);
+    return {
+      ...nextBody,
+      roadmap: updatedRoute.activeRoadmap,
+      routeVersion: updatedRoute.routeVersion,
+      teacherIntervention: getActiveTeacherIntervention(sessionId),
+      finalEvaluation: nextBody.finalEvaluation || getFinalEvaluation(sessionId)
+    };
+  };
+
   try {
-    const graphResult = await invokeTutorGraph({
-      request: req.body || {},
-      trace: {}
-    });
+    const graphResult = await invokeTutorGraph({ request, trace: {} });
     const { statusCode, body } = normalizeTutorGraphHttpOutput(graphResult?.output || {});
-    return res.status(statusCode).json(body);
+    return res.status(statusCode).json(finalizeBody(body));
   } catch (error) {
     console.error("[tutor graph error]", error);
     try {
-      const legacyOutput = await runLegacyTutorLogicImplementation(req.body || {});
+      const legacyOutput = await runLegacyTutorLogicImplementation(request);
       const { statusCode, body } = normalizeTutorGraphHttpOutput(legacyOutput);
-      return res.status(statusCode).json({
+      return res.status(statusCode).json(finalizeBody({
         ...body,
         debug: {
           ...(body?.debug || {}),
           langGraphFallback: true,
           langGraphError: error.message
         }
-      });
+      }));
     } catch (legacyError) {
       console.error("[tutor graph fallback error]", legacyError);
       return res.status(500).json({
@@ -5409,6 +6064,38 @@ app.post("/api/tutor", async (req, res) => {
       });
     }
   }
+});
+
+app.post("/api/sessions/:sessionId/interventions", (req, res) => {
+  try {
+    const intervention = startTeacherIntervention(req.params.sessionId, req.body || {});
+    return res.json({ ok: true, teacherIntervention: intervention, ...getSessionControlSnapshot(req.params.sessionId) });
+  } catch (error) {
+    return res.status(400).json({ ok: false, error: error.message });
+  }
+});
+
+app.delete("/api/sessions/:sessionId/interventions/current", (req, res) => {
+  const intervention = clearTeacherIntervention(req.params.sessionId);
+  return res.json({ ok: true, teacherIntervention: intervention, ...getSessionControlSnapshot(req.params.sessionId) });
+});
+
+app.post("/api/sessions/:sessionId/route-revisions", (req, res) => {
+  try {
+    const result = applyRouteRevision(req.params.sessionId, req.body || {});
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    return res.status(400).json({ ok: false, error: error.message });
+  }
+});
+
+app.get("/api/sessions/:sessionId/control", (req, res) => {
+  return res.json({ ok: true, ...getSessionControlSnapshot(req.params.sessionId) });
+});
+
+app.delete("/api/sessions/:sessionId/control", (req, res) => {
+  resetSessionControl(req.params.sessionId);
+  return res.json({ ok: true, sessionId: req.params.sessionId });
 });
 
 app.post("/api/log", (req, res) => {

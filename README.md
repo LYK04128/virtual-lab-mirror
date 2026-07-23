@@ -465,3 +465,58 @@ curl http://localhost:3000/api/health
 - 导出不再强依赖 `/api/logs/:sessionId` 成功返回；即使后端日志读取失败，也会导出前端已有的聊天气泡、师生记录、路线、阶段、实验状态和核心概念包。
 - 导出按钮安装逻辑支持页面已加载后的补丁执行，避免按钮没有挂载。
 - 报告面板中的“导出完整记录”改为显式调用 `window.exportDialogueRecord()`，避免全局函数解析失败。
+
+## Phase 1.5：路线约束对话改造
+
+本版本在原有 LangGraph Phase 1 外壳基础上增加了“前两个模块约束 AI 导师对话”的运行时结构：
+
+1. 新增 `experiments/plane_mirror/` 实验适配器雏形，集中管理平面镜实验的物理规则、平台 affordance、A/B 测距工具契约和阶段完成契约。
+2. 新增 `ConceptTaskCompilerNode`，把核心概念模块与逻辑路线图模块输出的动态 `roadmap` 编译为 `executableRoadmap`。
+3. `LegacyTutorNode` 不再只接收自由文本路线，而会接收 `currentStageRuntime`、`dialoguePolicy`、`completionContract` 和 `measurementToolContract`。
+4. 新增 `DialogueConstraintGuardNode`，用于过滤未授权 `sceneUpdate`、清理旧测量话术，并阻止在证据槽位未满足时推进。
+5. 新增 `CompletionGuardNode`，最终完成和阶段推进必须满足当前阶段 `completionContract`，否则继续围绕缺失槽位追问。
+6. 后端 prompt 已加入 route-constrained dialogue 约束，AI 导师必须服从当前阶段的 `taskGoal / evidenceSlots / conceptSlots / allowedTutorMoves / forbiddenTutorMoves`。
+7. 测距工具语义统一为 A/B 双端点手动测距：学生拖动两端并口头报告读数，系统不会自动记录物距/像距数据。
+
+当前 LangGraph 流程：
+
+```text
+ContextBuilder
+→ ConceptTaskCompiler
+→ LegacyTutorNode
+→ DialogueConstraintGuard
+→ CompletionGuard
+→ CompletionFinalizer
+→ ResponseNormalizer
+```
+
+注意：本阶段仍保留 `LegacyTutorNode`，目标是先让原导师系统受到核心概念与逻辑路线图生成结果的约束；完整的 `LearnerMemoryUpdater / EvidenceExtractor / StageAssessor / DialoguePlanner / SceneUpdatePlanner / ReportGenerator` 拆分应放到下一阶段。
+
+## v1.6.3.4 阶段权威恢复说明
+
+本版恢复用户原始代码中的阶段推进权威。教师介入和路线调整作为旁路会话控制能力存在；未启用教师控制时，不会改变原 `stageProgress`。最终评价先于报告生成，但不会取消原导师已经判定完成的最终阶段。
+
+
+## v1.6.3.5 最终收束评价
+
+本版修复最终阶段已经满足要求却再次要求学生回看白纸、距离或其他前序行为的问题。
+
+最终阶段的工作方式为：
+
+1. 原 AI 导师判断最后阶段是否形成核心解释；
+2. 前序阶段已经提交的操作与证据只用于整体总结，不再重新考核；
+3. AI 生成对学生最后回答和整个实验过程的自然收束评价；
+4. 报告生成器读取该评价并生成实验报告；
+5. 同一轮回复告知学生报告已生成，可点击“查看报告详情”。
+
+最终评价不能提出问题、补缺任务或要求学生回看实验。物理一致性仍为系统内部质量审计，不作为学生端评分或任务。
+
+运行测试：
+
+```bash
+npm test
+```
+
+## v1.6.3.7：精简最终实验评价
+
+最终导师回复从完整长篇回顾调整为简短收束：保留最后回答评价、核心科学解释、最多两条代表性实验依据、主要结论和报告入口。该调整仅发生在报告生成后的回复组装层，不参与阶段推进判定。

@@ -1,9 +1,10 @@
 {
   "name": "core-concept-pipeline-lab",
-  "version": "1.0.0",
+  "version": "1.6.3.7",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/sessionControl.test.mjs && node tests/stageAuthorityPolicy.test.mjs && node tests/finalClosure.test.mjs && node tests/stageAuthority.test.mjs"
   },
   "dependencies": {
     "@langchain/core": "^1.2.2",

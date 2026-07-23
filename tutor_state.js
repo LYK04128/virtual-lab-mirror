@@ -37,7 +37,7 @@ function canonicalMaterialName(name = "") {
   if (/白纸\/光屏|光屏\/白纸|纸屏|光屏|screen/i.test(text)) return "白纸";
   if (/验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|probe.?candle/i.test(text)) return "验证蜡烛";
   if (/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|alt.?object/i.test(text)) return "不同大小物体";
-  if (/刻度|直尺|ruler|scale/i.test(text)) return "刻度尺";
+  if (/刻度|直尺|ruler|scale/i.test(text)) return "A/B 距离尺";
   return text;
 }
 
@@ -193,13 +193,25 @@ function normalizeMaterial(material = {}, fallbackIndex = 0) {
 }
 
 function materialKind(material = {}) {
-  const text = compactText(material.id, material.name, material.type, material.role, material.affordance, material.interactions);
-  if (/验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|probe.?candle/i.test(text)) return "probeCandle";
-  if (/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大|alt.?object/i.test(text)) return "altObject";
-  if (/白纸|纸屏|光屏|paper|screen|承接|接像/.test(text)) return "paper";
-  if (/尺|刻度|ruler|scale|物距|像距|测量/.test(text)) return "ruler";
-  if (/对称|辅助线|symmetry|垂直|对应/.test(text)) return "symmetry";
-  if (/光路|反射|ray|视线/.test(text)) return "ray";
+  // 器材身份必须优先由 id/name/type/kind 决定，不能用 role/affordance 里的教学说明来判定。
+  // 否则“平面镜：表现对称关系”“蜡烛：显化位置对应”会被误判成 symmetry overlay。
+  const identityText = compactText(material.id, material.name, material.title, material.label, material.type, material.kind);
+  const usageText = compactText(material.role, material.affordance, material.interactions);
+
+  if (/平面镜|镜子|镜面|plane.?mirror|mirror/i.test(identityText)) return "mirror";
+  if (/蜡烛\/可移动物体|镜前物体|真实物体|real_object|front_object|candle|蜡烛/i.test(identityText)) return "realObject";
+  if (/验证蜡烛|蜡烛乙|替代蜡烛|找像位|接触蜡烛|probe.?candle/i.test(identityText)) return "probeCandle";
+  if (/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大|alt.?object/i.test(identityText)) return "altObject";
+  if (/白纸|纸屏|光屏|paper|screen/i.test(identityText)) return "paper";
+  if (/尺|刻度|ruler|scale|距离尺|A\/?B/i.test(identityText)) return "ruler";
+  if (/对称|辅助线|symmetry/i.test(identityText)) return "symmetry";
+  if (/光路|ray|视线/i.test(identityText)) return "ray";
+
+  // 只有身份字段不足时，才允许用用途说明兜底判断特殊辅助器材。
+  if (/白纸|纸屏|光屏|paper|screen|承接|接像/.test(usageText)) return "paper";
+  if (/尺|刻度|ruler|scale|物距|像距|测量/.test(usageText)) return "ruler";
+  if (/对称辅助线|symmetry/.test(usageText)) return "symmetry";
+  if (/光路提示|ray/.test(usageText)) return "ray";
   return "generic";
 }
 
@@ -252,6 +264,29 @@ function materialPhysical(material = {}) {
     canActAsObject: true,
     phenomenonRules: ["作为真实物体可产生自己的虚像", "不能用自身承接另一个虚像"]
   };
+  if (kind === "mirror") return {
+    mobility: "fixed",
+    draggable: false,
+    stable: true,
+    interaction: "reference_plane",
+    blocksLineOfSight: false,
+    canReceiveRealImage: false,
+    canMeasureDistance: false,
+    canGenerateImage: true,
+    phenomenonRules: ["形成镜后虚像", "虚像与物关于镜面对称"]
+  };
+  if (kind === "realObject") return {
+    mobility: "movable",
+    draggable: true,
+    stable: false,
+    interaction: "drag_object",
+    blocksLineOfSight: true,
+    canReceiveRealImage: false,
+    canMeasureDistance: false,
+    canGenerateImage: true,
+    canActAsObject: true,
+    phenomenonRules: ["作为镜前物体产生对应虚像", "拖动后虚像按镜面对称同步变化"]
+  };
   if (kind === "symmetry" || kind === "ray") return {
     mobility: "overlay",
     draggable: false,
@@ -303,6 +338,7 @@ function materialPhysical(material = {}) {
 
 function isBaseApparatus(material = {}) {
   const kind = materialKind(material);
+  if (kind === "mirror" || kind === "realObject") return true;
   if (kind === "altObject" || kind === "probeCandle" || kind === "paper" || kind === "ruler") return false;
   const text = compactText(material.id, material.name, material.type, material.role);
   return /平面镜|镜子|mirror|蜡烛\/可移动物体|蜡烛|真实物体|镜前物体|candle/i.test(text);
@@ -352,7 +388,7 @@ function derivedMaterialsForText(text = "", materialRegistry = []) {
   if (/刻度尺|直尺|测量|距离|物距|像距|等距/.test(text) && !materialOfKindExists(materialRegistry, "ruler")) {
     derived.push(normalizeMaterial({
       id: "material_ruler",
-      name: "刻度尺",
+      name: "A/B 距离尺",
       role: "表现的概念：物距与像距相等。",
       affordance: "操作：测量物体到镜面的距离，并比较像到镜面的距离。",
       interactions: ["测量", "比较"],
@@ -532,7 +568,7 @@ function extractAllowedActions(stage = {}, labState = {}, activeMaterials = [], 
   actions.add("记录观察结果");
 
   if (/白纸|光屏|纸屏|承接|接像|探测/.test(text)) actions.add("拖动白纸尝试接像");
-  if (/刻度尺|直尺|距离|测量|物距|像距|等距/.test(text)) actions.add("使用刻度尺比较物距与像距");
+  if (/刻度尺|直尺|距离|测量|物距|像距|等距/.test(text)) actions.add("使用 A/B 距离尺比较物距与像距");
   if (/不同大小|大小不同|换物|替换|新物体|另一个物体|第二个物体|轮廓|等大/.test(text)) actions.add("拖动不同大小物体比较像与物的大小");
   if (/验证蜡烛|蜡烛乙|替代蜡烛|找像位|重合/.test(text)) actions.add("拖动验证蜡烛检验像的位置");
   if (/对称|辅助线|垂直|对应/.test(text) || labState.showSymmetryLine) actions.add("查看对称辅助线");

@@ -51,6 +51,26 @@ export const TutorGraphState = Annotation.Root({
     default: () => ({}),
   }),
 
+  executableRoadmap: Annotation({
+    reducer: (_oldValue, newValue) => newValue,
+    default: () => [],
+  }),
+
+  routeVersion: Annotation({
+    reducer: (_oldValue, newValue) => newValue,
+    default: () => 1,
+  }),
+
+  experimentAdapter: Annotation({
+    reducer: (_oldValue, newValue) => newValue,
+    default: () => ({}),
+  }),
+
+  measurementToolContract: Annotation({
+    reducer: (_oldValue, newValue) => newValue,
+    default: () => ({}),
+  }),
+
   output: Annotation({
     reducer: (_oldValue, newValue) => newValue,
     default: () => ({}),

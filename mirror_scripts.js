@@ -2155,7 +2155,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       <div style="margin-top:5px;color:${target?"#86efac":"#fbbf24"};">${esc(targetText)}</div>
       <div style="margin-top:5px;color:#cbd5e1;">已完成记录：${trials.length}/2 组</div>
       <div class="measurement-actions">
-        <button type="button" onclick="recordMeasurementCapability()">记录当前测量</button>
+        <button type="button" onclick="recordMeasurementCapability()">读取当前工具读数</button>
         <button type="button" onclick="resetRulerToMeasurementTargetCapability()">自动放到当前目标附近</button>
       </div>`;
   }
@@ -2426,7 +2426,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     // Otherwise the request is ignored so tools do not appear in unrelated stages.
     const wantsMeasurement = sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
     if(wantsMeasurement && stageAllowsMeasurement){
-      startMeasurementModeIfNeeded("AI 已在当前测量阶段开启距离读数测量工具。请通过对齐和记录获得证据，而不是只读取现成数字。");
+      startMeasurementModeIfNeeded("AI 已开启 A/B 距离尺。请拖动 A、B 两端对齐要比较的位置，读取距离后告诉导师。系统不会自动记录数据。");
     }else if(wantsMeasurement && !stageAllowsMeasurement){
       lab.measurementMode=false;
       lab.showRuler=false;
@@ -2713,7 +2713,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       '<div style="margin-top:6px;color:#e0f2fe;">物距：<b>'+smEsc(od ?? "--")+'</b> px</div>',
       '<div style="margin-top:4px;color:#e0f2fe;">像距：<b>'+smEsc(id ?? "--")+'</b> px</div>',
       '<div style="margin-top:6px;color:'+(distancesEqual()?"#86efac":"#fbbf24")+';">'+smEsc(relation)+'</div>',
-      '<div style="margin-top:6px;color:#cbd5e1;font-size:12px;line-height:1.5;">请把这两个数字说给 AI 导师，并比较它们的关系。系统不再要求点击记录。</div>'
+      '<div style="margin-top:6px;color:#cbd5e1;font-size:12px;line-height:1.5;">请把这两个数字说给 AI 导师，并比较它们的关系。系统不会自动记录。</div>'
     ].join('');
   };
   window.recordMeasurementCapability = function(){
@@ -3223,7 +3223,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
       <div class="readout">A-B 工具读数：${measuredLength()} px</div>
       <div class="hint">拖动 A、B 两个端点，把它们分别对准要测量的两个位置。先测“物体到镜面”，再测“镜面到像”，然后把你读到的两个数字直接告诉 AI 导师。</div>
       <div style="margin-top:5px;color:${target?"#86efac":"#fbbf24"};">${targetText}</div>
-      <div class="warn">新版不会自动记录第一组/第二组数据，也没有“记录当前测量”按钮；如果导师要求系统记录，请直接告诉它：我已经用工具读出了数字。</div>`;
+      <div class="warn">新版不会自动记录第一组/第二组数据，也没有“读取当前工具读数”按钮；如果导师要求系统记录，请直接告诉它：我已经用工具读出了数字。</div>`;
   }
 
   function drawManualDistanceTool(){
@@ -3364,7 +3364,7 @@ window.addEventListener("DOMContentLoaded",()=>{window.inquiryRoadmap=labGetSave
     const closes=sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false;
     const l=safeLab(); if(!l) return;
     if(wants){
-      setManualMeasurementMode("AI 已开启 A/B 距离尺。请拖动两端自己测量，不需要点击记录按钮。");
+      setManualMeasurementMode("AI 已开启 A/B 距离尺。请拖动两端自己测量，系统不会自动记录数据。");
     }
     if(closes && !wants){
       l.measurementMode=false; l.showRuler=false; l.showDistance=false; l.manualMeasurement={...(l.manualMeasurement||{}),toolVisible:false};

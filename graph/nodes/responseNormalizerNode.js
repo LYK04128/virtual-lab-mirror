@@ -19,7 +19,46 @@ function sanitizeCompletedReport(report = null) {
   return cleaned;
 }
 
-function normalizeBody(body = {}) {
+function summarizeCurrentStageRuntime(runtime = null) {
+  if (!runtime || typeof runtime !== "object") return null;
+  return {
+    stageId: runtime.stageId || null,
+    stageIndex: runtime.stageIndex ?? null,
+    title: runtime.title || null,
+    inquiryStageKind: runtime.inquiryStageKind || null,
+    studentVisibleStage: runtime.studentVisibleStage || null,
+    tutorGuidanceStage: runtime.tutorGuidanceStage ? {
+      targetConcepts: runtime.tutorGuidanceStage.targetConcepts || [],
+      tutorMoves: runtime.tutorGuidanceStage.tutorMoves || runtime.tutorGuidanceStage.allowedTutorMoves || [],
+      forbiddenTutorMoves: runtime.tutorGuidanceStage.forbiddenTutorMoves || []
+    } : null,
+    assessmentStage: runtime.assessmentStage ? {
+      evidenceSlots: runtime.assessmentStage.evidenceSlots || [],
+      conceptSlots: runtime.assessmentStage.conceptSlots || [],
+      completionContract: runtime.assessmentStage.completionContract || null,
+      hiddenFromStudent: true
+    } : null,
+    allowedSceneUpdates: runtime.allowedSceneUpdates || [],
+    requiredMaterials: runtime.requiredMaterials || []
+  };
+}
+
+function buildLangGraphDebug(state = {}) {
+  const trace = state.trace || {};
+  const currentStageRuntime = state.route?.currentStageRuntime || state.controller?.currentStageRuntime || null;
+  return {
+    graphMode: "phase1_6_compiled_context_legacy_reply",
+    activeNodes: ["contextBuilder", "conceptTaskCompiler", "legacyTutor", "completionFinalizer", "responseNormalizer"],
+    inactiveSafetyNodes: ["dialogueConstraintGuard", "completionGuard"],
+    hardRouteGatingEnabled: false,
+    routeVersion: state.route?.routeVersion || state.request?.routeVersion || 1,
+    executableRoadmapCount: Array.isArray(state.route?.executableRoadmap) ? state.route.executableRoadmap.length : 0,
+    currentStageRuntime: summarizeCurrentStageRuntime(currentStageRuntime),
+    traceKeys: Object.keys(trace)
+  };
+}
+
+function normalizeBody(body = {}, state = {}) {
   const report = sanitizeCompletedReport(body.experimentReport || body.report || body.reportState?.report || null);
   const ready = Boolean(
     report ||
@@ -48,7 +87,10 @@ function normalizeBody(body = {}) {
     experimentReport: report,
     report,
     reportState,
-    debug: body.debug || {},
+    debug: {
+      ...(body.debug || {}),
+      langGraph: buildLangGraphDebug(state)
+    },
     ...body,
     sessionStatus: ready ? "completed" : (body.sessionStatus || "in_progress"),
     finalReportReady: ready,
@@ -56,12 +98,16 @@ function normalizeBody(body = {}) {
     experimentReport: report,
     report,
     reportState,
+    debug: {
+      ...(body.debug || {}),
+      langGraph: buildLangGraphDebug(state)
+    },
   };
 }
 
 export async function responseNormalizerNode(state = {}) {
   const output = state.output || {};
-  const body = normalizeBody(getBodyFromOutput(output));
+  const body = normalizeBody(getBodyFromOutput(output), state);
   const statusCode = getStatusCode(output);
 
   return {
