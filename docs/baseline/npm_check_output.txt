@@ -1,0 +1,7 @@
+﻿# Baseline Check Script
+
+- Command: npm run check
+- Result: NOT CONFIGURED
+- Reason: package.json does not define a check script.
+- Interpretation: This is not a test failure.
+- Automated test result: npm test passed.

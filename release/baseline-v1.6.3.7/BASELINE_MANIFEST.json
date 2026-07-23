@@ -1,0 +1,25 @@
+﻿{
+    "project":  "虚拟实验室-平面镜实验",
+    "baselineVersion":  "v1.6.3.7",
+    "gitTag":  "baseline-v1.6.3.7",
+    "releaseBranch":  "release/stable-tutor-v1.6.3.7",
+    "auditBranch":  "audit/baseline-v1.6.3.7",
+    "commit":  "69cf2f1d8948b247fd81173a605e3cc8f82a8a5b",
+    "nodeVersion":  "v24.14.1",
+    "npmVersion":  "11.11.0",
+    "gitVersion":  "git version 2.53.0.windows.2",
+    "packageJsonSha256":  "f97095bb9744daaa3095b64f37bd74245e4802bbdecc56ff4dd2bdcccb13dbc9",
+    "packageLockSha256":  "7ba227dbe5e69d304e75c9cb3f2e60b435eec2b6bdb683707330094e3c1c7e46",
+    "sourceArchive":  "virtual-lab-baseline-v1.6.3.7.zip",
+    "sourceArchiveSha256":  "17470aa0d7802d521acd8935f7938f8195dc2ae1f0185fea79fc5d5c3d3aafa4",
+    "sourceFileCount":  36,
+    "startCommand":  "npm start",
+    "mainUrl":  "http://localhost:3000/mirror_lab.html",
+    "automatedTests":  [
+                           "npm test",
+                           "node --check for all JavaScript files"
+                       ],
+    "checkScriptConfigured":  false,
+    "secretsIncluded":  false,
+    "generatedAt":  "2026-07-23T19:16:41.3451197+08:00"
+}
