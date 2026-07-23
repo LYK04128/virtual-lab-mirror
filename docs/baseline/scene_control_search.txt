@@ -1,0 +1,534 @@
+﻿C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1455: function useDefaultRoadmap(){roadmap=[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_elicitation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰","学生提出关于像的位置或真实性的问题"],allowedSceneUpdates:[]},{id:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inquiryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变化的预测","学生观察到物体移动时像也随之变化","学生开始比较物体和像的变化关系"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构",dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称","学生能总结物距等于像距或像与物大小相等"],allowedSceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面","学生能把规律迁移到新的物体位置或类似情境中"],allowedSceneUpdates:["showRay"]}];teacherText=roadmapToLocalText(roadmap);persist();renderRoadmap()}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1456: function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1457: function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1459: function renderRoadmap(){const box=document.getElementById("roadmap-preview"),status=document.getElementById("roadmap-status");if(!roadmap.length){box.className="empty";box.innerHTML="暂无路线图。";return}box.className="";status.textContent=`${roadmap.length} 个阶段`;box.innerHTML=roadmap.map((s,i)=>`<div class="stage"><div class="num">${i+1}</div><div><h3>${esc(s.stageName)}</h3><p>${esc(s.inquiryTask||s.thinkingGoal)}</p><p style="color:#93c5fd;">建议引导语：${esc(s.starterPrompt||"")}</p>${(s.allowedSceneUpdates||[]).map(x=>`<span class="tag">${esc(supportName(x))}</span>`).join("")}</div></div>`).join("");renderDiagram()}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1460: function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=roadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<roadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:1606: window._stepSupport=function(s){ return (s.allowedSceneUpdates || []).map(supportName).join("、") || s.supportText || "无"; };
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2008: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2075: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2544: showRuler: hasRuler,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2856: {id:"paper_probe",label:"白纸/承接参照物",canDrag:true,degreesOfFreedom:["水平移动","上下移动"],requiresSceneUpdate:"showProbeObject",observableState:["paper.x","paper.y"]},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2857: {id:"ruler_or_distance_readout",label:"刻度尺/距离读数辅助",canDrag:false,degreesOfFreedom:[],requiresSceneUpdate:"showDistance",observableState:["objectDistance","imageDistance"]}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2860: {id:"distance_overlay",label:"物距/像距测量辅助",sceneUpdate:"showDistance",exposes:["物体到镜面的距离","像到镜面的距离","两侧距离比较"]},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2861: {id:"symmetry_overlay",label:"对称辅助线",sceneUpdate:"showSymmetryLine",exposes:["物体与像关于镜面的对应关系","对应点等距"]},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2862: {id:"ray_overlay",label:"光路提示",sceneUpdate:"showRay",exposes:["光从物体到镜面再反射进入眼睛","反向延长线指向镜后像的位置"]},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2863: {id:"prediction_overlay",label:"预测/观察提示层",sceneUpdate:"predictionMode",exposes:["学生先说预测","把预测和证据比较"]}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2865: readableStates:["objectDistance","imageDistance","objectHeightFromTable","objectX/objectY","imageX/imageY","showDistance","showRay","showProbeObject","showSymmetryLine"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:2872: allowedSceneUpdates:["predictionMode","promptOverlay","showSymmetryLine","showDistance","showProbeObject","showRay"]
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:3633: showRuler:hasRuler,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\index.html:6505: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:662: const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadmapTeacherText",STAGE_KEY="currentStageIndex",API_BASE=(localStorage.getItem("API_BASE") || window.location.origin || "http://localhost:3000").replace(/\/$/,""),SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialogueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectDistance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:663: function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_elicitation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inquiryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构",dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowedSceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allowedSceneUpdates:["showRay"]}]}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:681: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:698: function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",measurementMode:"A/B 双端点手动测距",showRuler:"A/B 距离尺",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").style.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacherRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async function saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teacher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(currentStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:699: function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,zone.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMessage()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.objectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(lab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(imageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(imageX,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke();fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55,78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}function drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.tableY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,255);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-28)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objectY+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-lab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,lab.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-lab.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");ellipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y){push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-49,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDistance(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mirrorX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Math.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mirrorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight(2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(CENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x+8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验证物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(lab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.tableY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);line(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,imageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").textContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Math.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)} px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(lab.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.round(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.tableY-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.showSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:712: if(data.sceneUpdate)applySceneUpdate(data.sceneUpdate)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:713: }function applySceneUpdate(sceneUpdate){if(!sceneUpdate||typeof sceneUpdate!=="object")return;const changes=[];if(typeof sceneUpdate.predictionMode==="boolean"){lab.predictionMode=sceneUpdate.predictionMode;changes.push(sceneUpdate.predictionMode?"进入预测提示":"退出预测提示")}if(typeof sceneUpdate.promptOverlay==="string")lab.promptOverlay=sceneUpdate.promptOverlay;if(typeof sceneUpdate.showSymmetryLine==="boolean"){lab.showSymmetryLine=sceneUpdate.showSymmetryLine;changes.push(sceneUpdate.showSymmetryLine?"显示对称辅助线":"隐藏对称辅助线")}if(typeof sceneUpdate.showDistance==="boolean"){lab.showDistance=sceneUpdate.showDistance;changes.push(sceneUpdate.showDistance?"开启距离测量":"关闭距离测量")}if(typeof sceneUpdate.showProbeObject==="boolean"){lab.showProbeObject=sceneUpdate.showProbeObject;changes.push(sceneUpdate.showProbeObject?"放置验证物体":"移除验证物体")}if(typeof sceneUpdate.showRay==="boolean"){lab.showRay=sceneUpdate.showRay;changes.push(sceneUpdate.showRay?"开启光线提示":"关闭光线提示")}if(changes.length>0)addSystemLog(`AI 辅助环境更新：${changes.join("，")}。`,{showInChat:false})}function addStudentMessage(text){dialogueHistory.push({role:"student",content:text});addChatBubble("student",text);addLogEntry("学生",text)}function addTutorMessage(text){dialogueHistory.push({role:"tutor",content:text});addChatBubble("tutor",text);addLogEntry("导师",text)}function addSystemLog(text,options={}){const{showInChat=false}=options;if(showInChat)addChatBubble("system",text);addLogEntry("系统",text);postEventLog({role:"system",content:text,labState:getLabState(),currentStageIndex})}function addChatBubble(role,text){const list=document.getElementById("chat-list");if(!list)return;const node=document.createElement("div");node.className=`msg msg-${role}`;node.textContent=text;list.appendChild(node);list.scrollTop=list.scrollHeight}function addLogEntry(role,text){const list=document.getElementById("dialog-log");if(!list)return;const node=document.createElement("div");node.className="log-entry";node.innerHTML=`<span class="log-role">${esc(role)}</span>${esc(text)}`;list.appendChild(node);list.scrollTop=list.scrollHeight}async function postEventLog(event){try{await fetch(`${API_BASE}/api/log`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,event})})}catch{}}function esc(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;")}document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("student-input");if(input)input.addEventListener("keydown",e=>{if(e.key==="Enter")sendStudentMessage()})});window.addEventListener("resize",()=>{const zone=document.querySelector(".lab");resizeCanvas(zone.clientWidth,zone.clientHeight);resetGeometry()});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:774: box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:788: box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1174: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1315: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1345: `可用实验辅助：${(s.allowedSceneUpdates||[]).map(typeof supportName==="function"?supportName:(x=>x)).join("、") || "无"}`
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1520: const hasRuler = /刻度尺|直尺|尺|ruler|scale/i.test(text) || !!saved?.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1532: showRuler: hasRuler,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1543: // config.showPaper/showRuler means the apparatus exists in the experiment registry.
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1545: // by the current stage activeMaterials / sceneUpdate, otherwise the lab breaks
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1548: lab.rulerAvailable = config.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1696: showRuler: !!cfg.showRuler
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:1847: if(/距离|测量|等距|物距|像距|showDistance/.test(stageText) && /刻度尺|直尺|尺/.test(cfgText)) fallback.push({id:"material_ruler",name:"刻度尺",interactions:["拖动","测量"]});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2225: // The old lab used showProbeObject to draw a fixed duplicate object.
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2408: const showSymmetry=materials.some(m=>materialKind(m)==="symmetry") || (lab.showSymmetryLine===true && /对称|对应|垂直/.test(stageText));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2409: const showDistance=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2410: const showRay=materials.some(m=>materialKind(m)==="ray") || lab.showRay===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2412: if(showRay)drawRays(imageX,imageY);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2414: if(showDistance)drawDistance(imageX,imageY);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2421: if(lab.predictionMode)drawPredictionHint();
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2434: showDistance:stageHasKind("ruler") || (state.showDistance===true && /距离|测量|物距|像距|等距/.test(currentStageText())),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2435: showRay:stageHasKind("ray") || state.showRay===true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2436: showSymmetryLine:stageHasKind("symmetry") || (state.showSymmetryLine===true && /对称|对应|垂直/.test(currentStageText())),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2437: showProbeObject:false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2806: if(typeof lab.measurementMode !== "boolean") lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2807: if(typeof lab.showRuler !== "boolean") lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2835: function startMeasurementModeIfNeeded(reason=""){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2837: lab.measurementMode=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2838: lab.showRuler=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2839: lab.showDistance=false; // avoid turning measurement into passive number reading
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2873: const visible=lab.measurementMode || lab.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2945: if(!lab.measurementMode) startMeasurementModeIfNeeded("已进入刻度测量模式。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3047: measurementMode:Boolean(lab.measurementMode),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3048: showRuler:Boolean(lab.showRuler),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3069: const updates = Array.isArray(stage.allowedSceneUpdates) ? stage.allowedSceneUpdates : [];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3077: const hasUpdateGate = updates.some(k => ["showDistance", "measurementMode", "showRuler"].includes(k));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3088: if((lab.measurementMode || lab.showRuler) && !currentStageAllowsMeasurementCapability()){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3089: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3090: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3096: const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3097: applySceneUpdate=function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3099: if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3100: if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3104: // showDistance is now interpreted as “start evidence-acquisition measurement” only
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3107: const wantsMeasurement = sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3109: startMeasurementModeIfNeeded("AI 已在当前测量阶段开启A/B 距离尺。请拖动 A、B 两端读取距离，并把读数告诉导师，而不是只读取现成数字。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3111: lab.measurementMode=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3112: lab.showRuler=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3113: // prevApplySceneUpdate may have turned on the old passive distance overlay; keep the
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3115: lab.showDistance=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3119: if(sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3120: lab.measurementMode=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3121: lab.showRuler=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3228: function toolVisible(){ const l=safeLab(); return Boolean(l && (l.measurementMode || l.showRuler || l.showDistance || l.manualMeasurement?.toolVisible)); }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3268: toolVisible: Boolean(l.measurementMode || l.showRuler || l.showDistance),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3291: function setManualMeasurementMode(reason=""){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3294: l.measurementMode=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3295: l.showRuler=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3296: l.showDistance=false; // 关闭旧的黄色物距/像距直接答案线
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3303: window.setManualMeasurementMode = setManualMeasurementMode;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3408: if(l.measurementMode || l.showRuler || l.manualMeasurement?.toolVisible){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3411: l.showDistance=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3470: const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3471: applySceneUpdate=function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3472: if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3473: if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3474: const wants=sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3475: const closes=sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3478: setManualMeasurementMode("AI 已开启 A/B 距离尺。请拖动两端自己测量，系统不会自动记录数据。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3481: l.measurementMode=false; l.showRuler=false; l.showDistance=false; l.manualMeasurement={...(l.manualMeasurement||{}),toolVisible:false};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3495: showDistance:false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3496: measurementMode:Boolean(visible),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3497: showRuler:Boolean(visible),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3532: setManualMeasurementMode();
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3: const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadmapTeacherText",STAGE_KEY="currentStageIndex",API_BASE=(localStorage.getItem("API_BASE") || window.location.origin || "http://localhost:3000").replace(/\/$/,""),SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialogueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectDistance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:4: function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_elicitation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inquiryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构",dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowedSceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allowedSceneUpdates:["showRay"]}]}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:22: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:39: function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",showDistance:"距离测量",measurementMode:"距离读数测量",showRuler:"距离读数测量工具",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="roadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").style.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacherRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async function saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teacher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(currentStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:40: function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,zone.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMessage()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.objectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(lab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(imageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(imageX,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke();fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55,78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}function drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.tableY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,255);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-28)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objectY+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-lab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,lab.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-lab.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");ellipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y){push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-49,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDistance(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mirrorX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Math.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mirrorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight(2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(CENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x+8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验证物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(lab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.tableY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);line(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,imageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").textContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Math.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)} px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(lab.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.round(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.tableY-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.showSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:53: if(data.sceneUpdate)applySceneUpdate(data.sceneUpdate)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:54: }function applySceneUpdate(sceneUpdate){if(!sceneUpdate||typeof sceneUpdate!=="object")return;const changes=[];if(typeof sceneUpdate.predictionMode==="boolean"){lab.predictionMode=sceneUpdate.predictionMode;changes.push(sceneUpdate.predictionMode?"进入预测提示":"退出预测提示")}if(typeof sceneUpdate.promptOverlay==="string")lab.promptOverlay=sceneUpdate.promptOverlay;if(typeof sceneUpdate.showSymmetryLine==="boolean"){lab.showSymmetryLine=sceneUpdate.showSymmetryLine;changes.push(sceneUpdate.showSymmetryLine?"显示对称辅助线":"隐藏对称辅助线")}if(typeof sceneUpdate.showDistance==="boolean"){lab.showDistance=sceneUpdate.showDistance;changes.push(sceneUpdate.showDistance?"开启距离测量":"关闭距离测量")}if(typeof sceneUpdate.showProbeObject==="boolean"){lab.showProbeObject=sceneUpdate.showProbeObject;changes.push(sceneUpdate.showProbeObject?"放置验证物体":"移除验证物体")}if(typeof sceneUpdate.showRay==="boolean"){lab.showRay=sceneUpdate.showRay;changes.push(sceneUpdate.showRay?"开启光线提示":"关闭光线提示")}if(changes.length>0)addSystemLog(`AI 辅助环境更新：${changes.join("，")}。`,{showInChat:false})}function addStudentMessage(text){dialogueHistory.push({role:"student",content:text});addChatBubble("student",text);addLogEntry("学生",text)}function addTutorMessage(text){dialogueHistory.push({role:"tutor",content:text});addChatBubble("tutor",text);addLogEntry("导师",text)}function addSystemLog(text,options={}){const{showInChat=false}=options;if(showInChat)addChatBubble("system",text);addLogEntry("系统",text);postEventLog({role:"system",content:text,labState:getLabState(),currentStageIndex})}function addChatBubble(role,text){const list=document.getElementById("chat-list");if(!list)return;const node=document.createElement("div");node.className=`msg msg-${role}`;node.textContent=text;list.appendChild(node);list.scrollTop=list.scrollHeight}function addLogEntry(role,text){const list=document.getElementById("dialog-log");if(!list)return;const node=document.createElement("div");node.className="log-entry";node.innerHTML=`<span class="log-role">${esc(role)}</span>${esc(text)}`;list.appendChild(node);list.scrollTop=list.scrollHeight}async function postEventLog(event){try{await fetch(`${API_BASE}/api/log`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,event})})}catch{}}function esc(v){return String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;")}document.addEventListener("DOMContentLoaded",()=>{const input=document.getElementById("student-input");if(input)input.addEventListener("keydown",e=>{if(e.key==="Enter")sendStudentMessage()})});window.addEventListener("resize",()=>{const zone=document.querySelector(".lab");resizeCanvas(zone.clientWidth,zone.clientHeight);resetGeometry()});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:114: box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:127: box.innerHTML=list.map((s,i)=>`<div class="flow-node"><div class="flow-action">动作：${esc(window._stepAction(s))}</div><div class="small">${esc(s.inquiryTask||s.experimentTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<list.length-1?'<div class="flow-arrow">↓</div>':""}`).join("");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:447: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:586: allowedSceneUpdates:Array.isArray(s.allowedSceneUpdates)?s.allowedSceneUpdates:[],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:616: `可用实验辅助：${(s.allowedSceneUpdates||[]).map(typeof supportName==="function"?supportName:(x=>x)).join("、") || "无"}`
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:789: const hasRuler = /刻度尺|直尺|尺|ruler|scale/i.test(text) || !!saved?.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:801: showRuler: hasRuler,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:812: // config.showPaper/showRuler means the apparatus exists in the experiment registry.
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:814: // by the current stage activeMaterials / sceneUpdate, otherwise the lab breaks
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:817: lab.rulerAvailable = config.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:913: if(cfg.showRuler){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:974: showRuler: !!cfg.showRuler
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1124: if(/距离|测量|等距|物距|像距|showDistance/.test(stageText) && /刻度尺|直尺|尺/.test(cfgText)) fallback.push({id:"material_ruler",name:"刻度尺",interactions:["拖动","测量"]});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1528: // The old lab used showProbeObject to draw a fixed duplicate object.
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1711: const showSymmetry=materials.some(m=>materialKind(m)==="symmetry") || (lab.showSymmetryLine===true && /对称|对应|垂直/.test(stageText));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1712: const showDistance=materials.some(m=>materialKind(m)==="ruler") || (lab.showDistance===true && /距离|测量|物距|像距|等距/.test(stageText));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1713: const showRay=materials.some(m=>materialKind(m)==="ray") || lab.showRay===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1715: if(showRay)drawRays(imageX,imageY);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1717: if(showDistance)drawDistance(imageX,imageY);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1724: if(lab.predictionMode)drawPredictionHint();
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1737: showDistance:stageHasKind("ruler") || (state.showDistance===true && /距离|测量|物距|像距|等距/.test(currentStageText())),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1738: showRay:stageHasKind("ray") || state.showRay===true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1739: showSymmetryLine:stageHasKind("symmetry") || (state.showSymmetryLine===true && /对称|对应|垂直/.test(currentStageText())),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1740: showProbeObject:false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2079: if(typeof lab.measurementMode !== "boolean") lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2080: if(typeof lab.showRuler !== "boolean") lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2108: function startMeasurementModeIfNeeded(reason=""){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2110: lab.measurementMode=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2111: lab.showRuler=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2112: lab.showDistance=false; // avoid turning measurement into passive number reading
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2146: const visible=lab.measurementMode || lab.showRuler;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2204: if(!lab.measurementMode) startMeasurementModeIfNeeded("已进入刻度尺测量模式。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2258: if(!lab.measurementMode && !lab.showRuler) return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2307: if(lab.measurementMode || lab.showRuler){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2367: measurementMode:Boolean(lab.measurementMode),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2368: showRuler:Boolean(lab.showRuler),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2389: const updates = Array.isArray(stage.allowedSceneUpdates) ? stage.allowedSceneUpdates : [];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2397: const hasUpdateGate = updates.some(k => ["showDistance", "measurementMode", "showRuler"].includes(k));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2408: if((lab.measurementMode || lab.showRuler) && !currentStageAllowsMeasurementCapability()){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2409: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2410: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2416: const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2417: applySceneUpdate=function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2419: if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2420: if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2424: // showDistance is now interpreted as “start evidence-acquisition measurement” only
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2427: const wantsMeasurement = sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2429: startMeasurementModeIfNeeded("AI 已开启 A/B 距离尺。请拖动 A、B 两端对齐要比较的位置，读取距离后告诉导师。系统不会自动记录数据。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2431: lab.measurementMode=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2432: lab.showRuler=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2433: // prevApplySceneUpdate may have turned on the old passive distance overlay; keep the
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2435: lab.showDistance=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2439: if(sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2440: lab.measurementMode=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2441: lab.showRuler=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2665: if(typeof lab.measurementMode !== "boolean") lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2666: if(typeof lab.showRuler !== "boolean") lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2676: const updates = Array.isArray(stage.allowedSceneUpdates) ? stage.allowedSceneUpdates : [];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2685: updates.some(k => ["showDistance", "measurementMode", "showRuler"].includes(k)) ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2705: const visible = Boolean(lab.measurementMode || lab.showRuler || lab.simpleDistanceReadout);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2721: lab.measurementMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2728: lab.measurementMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2740: measurementMode: Boolean(lab.measurementMode || lab.simpleDistanceReadout),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2741: showRuler: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2742: showDistance: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2745: distanceReadout: { objectDistance: od, imageDistance: id, equal: distancesEqual(), visible: Boolean(lab.measurementMode || lab.simpleDistanceReadout) },
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2749: const prevApplySceneUpdateSimpleMeasurement = typeof applySceneUpdate === "function" ? applySceneUpdate : null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2750: applySceneUpdate = function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2751: if(!sceneUpdate || typeof sceneUpdate !== "object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2752: const wantsMeasurement = sceneUpdate.measurementMode === true || sceneUpdate.showRuler === true || sceneUpdate.showDistance === true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2753: if(prevApplySceneUpdateSimpleMeasurement){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2755: ? { ...sceneUpdate, measurementMode:false, showRuler:false, showDistance:false }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2756: : sceneUpdate;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2757: prevApplySceneUpdateSimpleMeasurement(forwarded);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2761: lab.measurementMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2763: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2764: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2768: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2770: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2771: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2774: if(sceneUpdate.measurementMode === false || sceneUpdate.showRuler === false || sceneUpdate.showDistance === false){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2775: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2777: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2778: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2785: if(window.lab && (lab.measurementMode || lab.simpleDistanceReadout) && !currentStageAllowsSimpleMeasurement()){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2786: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2788: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2789: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2817: function active(){ return Boolean(window.lab && (lab.measurementMode || lab.showRuler || lab.manualDistanceMeasurement)); }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2824: const updates = Array.isArray(stage.allowedSceneUpdates) ? stage.allowedSceneUpdates : [];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2833: updates.some(k => ["showDistance", "measurementMode", "showRuler"].includes(k)) ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3008: lab.measurementMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3011: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3012: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3020: const oldApplySceneUpdate = typeof applySceneUpdate === "function" ? applySceneUpdate : null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3021: applySceneUpdate = function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3022: if(!sceneUpdate || typeof sceneUpdate !== "object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3023: const wantsMeasurement = sceneUpdate.measurementMode === true || sceneUpdate.showRuler === true || sceneUpdate.showDistance === true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3024: if(oldApplySceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3026: ? { ...sceneUpdate, measurementMode:false, showRuler:false, showDistance:false }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3027: : sceneUpdate;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3028: oldApplySceneUpdate(forwarded);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3031: lab.measurementMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3034: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3035: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3040: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3043: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3044: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3047: if(sceneUpdate.measurementMode === false || sceneUpdate.showRuler === false || sceneUpdate.showDistance === false){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3048: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3051: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3052: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3065: measurementMode: visible,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3066: showRuler: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3067: showDistance: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3086: lab.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3089: lab.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3090: lab.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3117: function toolVisible(){ const l=safeLab(); return Boolean(l && (l.measurementMode || l.showRuler || l.showDistance || l.manualMeasurement?.toolVisible)); }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3157: toolVisible: Boolean(l.measurementMode || l.showRuler || l.showDistance),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3180: function setManualMeasurementMode(reason=""){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3183: l.measurementMode=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3184: l.showRuler=true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3185: l.showDistance=false; // 关闭旧的黄色物距/像距直接答案线
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3192: window.setManualMeasurementMode = setManualMeasurementMode;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3297: if(l.measurementMode || l.showRuler || l.manualMeasurement?.toolVisible){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3300: l.showDistance=false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3359: const prevApplySceneUpdate=typeof applySceneUpdate==="function"?applySceneUpdate:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3360: applySceneUpdate=function(sceneUpdate){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3361: if(prevApplySceneUpdate) prevApplySceneUpdate(sceneUpdate);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3362: if(!sceneUpdate || typeof sceneUpdate!=="object") return;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3363: const wants=sceneUpdate.measurementMode===true || sceneUpdate.showRuler===true || sceneUpdate.showDistance===true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3364: const closes=sceneUpdate.measurementMode===false || sceneUpdate.showRuler===false || sceneUpdate.showDistance===false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3367: setManualMeasurementMode("AI 已开启 A/B 距离尺。请拖动两端自己测量，系统不会自动记录数据。");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3370: l.measurementMode=false; l.showRuler=false; l.showDistance=false; l.manualMeasurement={...(l.manualMeasurement||{}),toolVisible:false};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3384: showDistance:false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3385: measurementMode:Boolean(visible),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3386: showRuler:Boolean(visible),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:3421: setManualMeasurementMode();
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:91: supportedSceneUpdate: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:92: predictionMode: "显示预测提示",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:94: showSymmetryLine: "显示对称辅助线",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:95: showDistance: "显示 A/B 双端点手动测距工具",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:96: measurementMode: "开启 A/B 双端点手动测距工具",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:97: showRuler: "显示 A/B 双端点手动测距工具",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:98: showProbeObject: "显示验证物体",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:99: showRay: "显示光路提示"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:124: requiresSceneUpdate: "showProbeObject",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:132: requiresSceneUpdate: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:138: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:150: sceneUpdate: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:156: sceneUpdate: "showSymmetryLine",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:162: sceneUpdate: "showRay",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:168: sceneUpdate: "predictionMode 或 promptOverlay",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:178: "showDistance",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:179: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:182: "showRay",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:183: "showProbeObject",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:184: "showSymmetryLine"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:208: allowedSceneUpdates: ["predictionMode", "promptOverlay", "showSymmetryLine", "showDistance", "measurementMode", "showRuler", "showProbeObject", "showRay"]
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:221: allowedSceneUpdates: []
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:231: allowedSceneUpdates: Array.isArray(providedManifest.allowedSceneUpdates) ? providedManifest.allowedSceneUpdates : base.allowedSceneUpdates
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:254: allowedSceneUpdates: Array.isArray(action?.allowedSceneUpdates)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:255: ? action.allowedSceneUpdates.filter((key) => labManifest.allowedSceneUpdates.includes(key))
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:295: allowedSceneUpdates: object.requiresSceneUpdate ? [object.requiresSceneUpdate] : [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:306: keywords: [support.label, support.sceneUpdate, ...(support.exposes || [])].filter(Boolean),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:308: allowedSceneUpdates: labManifest.allowedSceneUpdates.includes(support.sceneUpdate) ? [support.sceneUpdate] : [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:359: "不得发明 labAffordanceManifest 里不存在的控件、对象或场景更新；allowedSceneUpdates 只能从 manifest.allowedSceneUpdates 选择。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:361: 'JSON 格式：{"generatedByModel":true,"purpose":"...","capabilityDesignRationale":"...","supportedStudentActions":[{"id":"...","actionType":"...","description":"...","sourceAffordanceIds":["..."],"keywords":["..."],"observableChanges":["..."],"allowedSceneUpdates":["showDistance"],"supportedConcepts":["..."],"taskDesignHint":"..."}],"unsupportedStudentActions":[{"id":"...","description":"...","keywords":["..."],"reason":"..."}],"generationRules":["..."]}'
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:414: allowedSceneUpdates: ["measurementMode", "showRuler"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:423: allowedSceneUpdates: ["showSymmetryLine"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:432: allowedSceneUpdates: ["showRay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:441: allowedSceneUpdates: ["showProbeObject"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:513: allowedSceneUpdates: action.allowedSceneUpdates || [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:575: .map((action) => `${action.description}${action.allowedSceneUpdates?.length ? `（可打开：${action.allowedSceneUpdates.join("、")}）` : ""}`)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:727: "predictionMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:729: "showSymmetryLine",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:730: "showDistance",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:731: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:732: "showRuler",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:733: "showProbeObject",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:734: "showRay"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:747: predictionMode: "预测提示",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:749: showSymmetryLine: "对称辅助线",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:750: showDistance: "距离测量",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:751: measurementMode: "A/B 双端点手动测距",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:752: showRuler: "A/B 距离尺",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:753: showProbeObject: "验证物体",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:754: showRay: "光路提示"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:787: allowedSceneUpdates: [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:801: allowedSceneUpdates: [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:815: allowedSceneUpdates: [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:829: allowedSceneUpdates: ["predictionMode", "promptOverlay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:843: allowedSceneUpdates: ["promptOverlay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:857: allowedSceneUpdates: ["showSymmetryLine", "showDistance", "showProbeObject"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:871: allowedSceneUpdates: ["showRay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:944: const allowedSceneUpdates = Array.isArray(stage.allowedSceneUpdates)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:945: ? stage.allowedSceneUpdates.filter((x) => ALLOWED_SCENE_UPDATES.includes(x))
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:990: allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1202: function sceneUpdatesForTaskText(text = "") {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1204: if (/预测|先判断|如果/.test(text)) updates.push("predictionMode", "promptOverlay");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1205: if (/测量|物距|像距|距离|等距/.test(text)) updates.push("measurementMode", "showRuler");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1206: if (/对称|对应点|垂直|位置关系/.test(text)) updates.push("showSymmetryLine");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1207: if (/白纸|光屏|承接|接像|探测|触碰/.test(text)) updates.push("showProbeObject");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1208: if (/反射|光路|进入眼睛|视线/.test(text)) updates.push("showRay");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1256: allowedSceneUpdates: sceneUpdatesForTaskText(taskText),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1288: allowedSceneUpdates: step.allowedSceneUpdates?.length ? step.allowedSceneUpdates : sceneUpdatesForTaskText(taskText),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1322: `可用实验辅助：${supportNames(step.allowedSceneUpdates)}`
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1345: supportText: supportNames(step.allowedSceneUpdates),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1418: function inferSupportiveSceneUpdate({ currentStage, labState = {}, studentMessage = "" }) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1420: const allowed = collectAllowedSceneUpdatesForStage(currentStage || {});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1423: if (allowed.includes("predictionMode") && !labState.predictionMode) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1424: update.predictionMode = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1428: if (allowed.includes("showSymmetryLine") && /同步|一起|跟着|对称|位置|变化/.test(text) && !labState.showSymmetryLine) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1429: update.showSymmetryLine = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1432: if (allowed.includes("showDistance") && /距离|测量|物距|像距|相等|一样|证明|验证/.test(text) && !labState.showDistance) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1433: update.showDistance = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1436: if (allowed.includes("showProbeObject") && /另一个|第二个|重合|放在|验证物体/.test(text) && !labState.showProbeObject) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1437: update.showProbeObject = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1440: if (allowed.includes("showRay") && !labState.showRay && (textNeedsRaySupport(text) || stageNeedsRaySupport(currentStage, text))) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1441: update.showRay = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1447: function normaliseSceneUpdate(sceneUpdate, allowedSceneUpdates = []) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1448: if (!sceneUpdate || typeof sceneUpdate !== "object") return {};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1450: const allowedKeys = new Set(allowedSceneUpdates);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1451: const booleanKeys = ["showDistance", "measurementMode", "showRuler", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1454: if (allowedKeys.has(key) && typeof sceneUpdate[key] === "boolean") {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1455: clean[key] = sceneUpdate[key];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1459: if (allowedKeys.has("promptOverlay") && typeof sceneUpdate.promptOverlay === "string") {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1460: clean.promptOverlay = sceneUpdate.promptOverlay.slice(0, 120);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1468: predictionMode: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1471: stateKey: "predictionMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1479: showSymmetryLine: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1482: stateKey: "showSymmetryLine"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1484: showDistance: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1487: stateKey: "showDistance"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1489: measurementMode: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1492: stateKey: "measurementMode"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1494: showRuler: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1497: stateKey: "showRuler"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1499: showProbeObject: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1502: stateKey: "showProbeObject"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1504: showRay: {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1507: stateKey: "showRay"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1544: function collectAllowedSceneUpdatesForStage(stage = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1545: const explicit = Array.isArray(stage?.allowedSceneUpdates)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1546: ? stage.allowedSceneUpdates.filter((key) => ALLOWED_SCENE_UPDATES.includes(key))
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1548: const inferred = sceneUpdatesForTaskText(compactText(
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1565: const allowedSceneUpdates = collectAllowedSceneUpdatesForStage(stage);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1566: const supports = allowedSceneUpdates.map((key) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1576: whyAvailable: "来自当前路线阶段的 allowedSceneUpdates 或阶段文本中的可视化需求。"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1581: allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1585: instructionForModel: "如果你的回复需要学生借助某个尚未显示的辅助支持，必须在 sceneUpdate 中打开它；不要在界面未显示时假装学生已经看到了该支持。"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1589: function stageEntrySceneUpdate({ stage = {}, labState = {}, studentMessage = "" } = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1593: // 光路提示是机制解释类可视化：只要当前阶段显式允许 showRay，且阶段文本或学生输入已经进入
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1595: const allowed = collectAllowedSceneUpdatesForStage(stage).filter((key) => key !== "promptOverlay");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1598: if (allowed.includes("showRay") && !labState.showRay && stageNeedsRaySupport(stage, studentMessage)) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1599: update.showRay = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1603: if (["showDistance", "measurementMode", "showRuler", "showRay", "showSymmetryLine", "showProbeObject", "predictionMode"].includes(key)) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1606: if (key === "predictionMode" && collectAllowedSceneUpdatesForStage(stage).includes("promptOverlay")) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1607: update.promptOverlay = sceneSupportMeta("predictionMode").defaultPrompt;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1613: function sceneUpdateFromReplyReferences(reply = "", stage = {}, labState = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1616: // not only exact labels, so “反射光/反向延长线/进入眼睛” can open showRay even if the
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1618: const allowed = collectAllowedSceneUpdatesForStage(stage);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1630: if (allowed.includes("showRay") && !labState.showRay && textNeedsRaySupport(text)) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1631: update.showRay = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1756: const sceneUpdate = inferSupportiveSceneUpdate({ currentStage, labState, studentMessage });
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1769: sceneUpdate: {},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1784: sceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2225: add([object.id, object.label, object.observableState, object.degreesOfFreedom, object.requiresSceneUpdate]);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2228: add([support.id, support.label, support.sceneUpdate, support.exposes]);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2230: add([manifest.readableStates, manifest.allowedSceneUpdates]);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2238: action.allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2670: showDistance: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2671: showRay: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2672: showProbeObject: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2673: showSymmetryLine: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2674: predictionMode: false,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3686: "每一步必须包含：title, pedagogicalMove, sourceTaskIds, targetConcepts, experimentTask, studentAction, tutorAction, aiTutorOperations, expectedStudentThinkingBehavior, advanceCondition, targetThinkingSkills, allowedSceneUpdates, requiredMaterials, operationRouteSummary。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3696: "allowedSceneUpdates 只能从 predictionMode, promptOverlay, showDistance, showRay, showSymmetryLine, showProbeObject 中选择；工具必须最后匹配，不得反过来决定路线。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3716: 'JSON 格式：{"experimentTitle":"...","experimentAnalysis":{"corePhenomenon":"...","taskToOperationLogic":"...","likelyStudentIdeas":[...],"evidenceOpportunities":[...],"cognitiveConflicts":[...],"selectedThinkingSkills":[...],"routeDesignReason":"..."},"focusThinkingSkills":[...],"designRationale":"...","roadmap":[{"id":"step_1","title":"...","pedagogicalMove":"...","sourceTaskIds":["task_1"],"targetConcepts":["..."],"experimentTask":"...","studentAction":"...","tutorAction":"...","aiTutorOperations":["预测提问...","操作提示...","观察追问..."],"expectedStudentThinkingBehavior":"...","advanceCondition":"...","targetThinkingSkills":["..."],"allowedSceneUpdates":[],"requiredMaterials":["material_1"],"operationRouteSummary":"..."}]}'
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3848: "不要固定四阶段，也不要限制步骤数量。每一步必须包含：id, title, pedagogicalMove, experimentTask, tutorAction, expectedStudentThinkingBehavior, conflictSource, advanceCondition, targetThinkingSkills, allowedSceneUpdates。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3850: "allowedSceneUpdates 只能从以下值选择：predictionMode, promptOverlay, showDistance, showRay, showSymmetryLine, showProbeObject。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3851: "开场阶段 allowedSceneUpdates 必须为空数组。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4056: function groundReplyInTutorState(reply = "", { tutorState = {}, sceneUpdate = {} } = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4068: sceneUpdate: { ...(sceneUpdate || {}) },
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4394: sceneUpdates: ["measurementMode", "showRuler"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4407: sceneUpdates: ["showSymmetryLine"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4416: sceneUpdates: ["showRay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4451: showRay: Boolean(labState.showRay),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4452: showSymmetryLine: Boolean(labState.showSymmetryLine),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4453: measurementMode: Boolean(labState.measurementMode),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4604: stage?.allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4614: const sceneMatch = (operation.sceneUpdates || []).some((key) => (currentStage.allowedSceneUpdates || []).includes(key));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4649: labState.measurementMode === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4650: labState.showRuler === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4651: labState.showDistance === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4712: const supportShown = (operation.sceneUpdates || []).some((key) => labState[key] === true);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4720: missing: supportShown ? [] : [`需要先打开或使用：${(operation.sceneUpdates || []).join("、")}`],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4721: studentFacingNextAction: supportShown ? "请用刚才看到的证据说明你的判断。" : `请先使用当前阶段提供的实验辅助：${(operation.sceneUpdates || []).join("、")}。`
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5118: sceneUpdate: raw.sceneUpdate && typeof raw.sceneUpdate === "object" ? raw.sceneUpdate : {},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5139: suggestedSceneUpdate: { predictionMode: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5145: suggestedSceneUpdate: { predictionMode: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5161: suggestedSceneUpdate: { measurementMode: true, showRuler: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5167: suggestedSceneUpdate: { measurementMode: true, showRuler: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5178: suggestedSceneUpdate: { showSymmetryLine: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5184: suggestedSceneUpdate: { showSymmetryLine: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5190: suggestedSceneUpdate: { showProbeObject: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5201: suggestedSceneUpdate: { showRay: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5207: suggestedSceneUpdate: { showRay: true }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5227: function mergeSceneUpdateHints(hints = []) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5228: return hints.reduce((acc, hint) => ({ ...acc, ...(hint?.suggestedSceneUpdate || {}) }), {});
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5256: suggestedSceneUpdate: mergeSceneUpdateHints(missingGuidance),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5265: predictionMode: Boolean(labState.predictionMode),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5266: showSymmetryLine: Boolean(labState.showSymmetryLine),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5267: measurementMode: Boolean(labState.measurementMode || labState.showRuler || labState.showDistance),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5268: showProbeObject: Boolean(labState.showProbeObject),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5269: showRay: Boolean(labState.showRay)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5323: sceneUpdate: {},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5341: const supportiveSceneUpdate = studentMessage === "__OPENING__" ? {} : inferSupportiveSceneUpdate({ currentStage, labState, studentMessage });
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5506: supportiveSceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5550: sceneUpdate: "object: 如需打开当前阶段允许的辅助显示才填写，否则 {}",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5562: console.log("supportiveSceneUpdate:", supportiveSceneUpdate);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5583: "你不能触发 currentStageRuntime.forbiddenTutorMoves；不能跳到路线图未授权阶段；不能请求 currentStageRuntime.allowedSceneUpdates 之外的实验辅助。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5597: "只能引用虚拟平台中 activeMaterials、allowedActions 和 visualSupportPlan 支持的内容；如果需要学生依据某个尚未显示的辅助可视化来观察或解释，必须通过 sceneUpdate 打开它，而不是假装界面已经显示。",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5601: "JSON 必须包含：learnerMemoryUpdate、stageAssessment、dialoguePlanning、reply、sceneUpdate、pedagogicalReason。"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5736: const nextStageSceneUpdate = canAdvance
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5738: ...stageEntrySceneUpdate({ currentStage: stageForScene, stage: stageForScene, labState, studentMessage }),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5739: ...inferSupportiveSceneUpdate({ currentStage: stageForScene, labState, studentMessage })
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5741: : supportiveSceneUpdate;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5844: const replyReferencedSceneUpdate = sceneUpdateFromReplyReferences(cleanedReply, stageForScene, labState);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5854: sceneUpdate: { ...nextStageSceneUpdate, ...replyReferencedSceneUpdate, ...(decision.sceneUpdate || {}) }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5867: const sceneUpdateBeforeNormalise = {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5868: ...groundedReply.sceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5869: ...(collectAllowedSceneUpdatesForStage(stageForScene).includes("showRay") && !labState.showRay && (stageNeedsRaySupport(stageForScene, finalStudentReply) || textNeedsRaySupport(finalStudentReply)) ? { showRay: true } : {})
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5877: sceneUpdate: normaliseSceneUpdate(sceneUpdateBeforeNormalise, collectAllowedSceneUpdatesForStage(stageForScene).length ? collectAllowedSceneUpdatesForStage(stageForScene) : (currentStage.allowedSceneUpdates || [])),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5916: sceneUpdate: result.sceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5947: supportiveSceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\session_control_ui.js:69: const stage={id:`teacher_support_${Date.now()}`,stageName:'教师补充支架',title:'教师补充支架',dialogueMove:'recover_confusion',inquiryTask:instruction,experimentTask:instruction,studentAction:instruction,tutorAction:'根据教师说明提供一个最小支架，不直接给答案。',advanceCondition:'学生完成该补充说明要求后继续原路线。',completionEvidence:['学生完成教师补充要求'],allowedSceneUpdates:[],requiredMaterials:[]};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:4: prediction: ["predictionMode", "promptOverlay"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:5: measurement: ["showDistance", "measurementMode", "showRuler"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:6: symmetry: ["showSymmetryLine"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:7: probe: ["showProbeObject"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:8: ray: ["showRay"]
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:66: const updates = new Set(arrayOf(stage.allowedSceneUpdates));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:70: prediction: updates.has("predictionMode") || updates.has("promptOverlay") || /预测|先判断|先猜想|会怎样/.test(text),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:71: measurement: ["showDistance", "measurementMode", "showRuler"].some((key) => updates.has(key)) || /A.?B|距离尺|刻度尺|测量|物距|像距|读数|比较.*距离/.test(text),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:72: symmetry: updates.has("showSymmetryLine") || /对称辅助线|位置辅助线|显示.*对称/.test(text),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:73: probe: updates.has("showProbeObject") || /白纸|光屏|验证物体|验证蜡烛|承接|接像|定位/.test(text),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:74: ray: updates.has("showRay") || /打开.*光路|查看.*光路|光路提示|反射光路|反向延长线/.test(text)
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:86: state.showDistance = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:87: state.measurementMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:88: state.showRuler = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:117: if (state.predictionMode || state.promptOverlay) closed.push("预测提示");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:118: state.predictionMode = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:122: if (state.measurementMode || state.showRuler || state.showDistance || state.manualMeasurement?.toolVisible) closed.push("A/B 距离尺");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:126: if (state.showSymmetryLine) closed.push("对称辅助线");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:127: state.showSymmetryLine = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:130: if (state.showProbeObject) closed.push("白纸/验证物体提示");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:131: state.showProbeObject = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:134: if (state.showRay) closed.push("光路提示");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:135: state.showRay = false;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:70: allowedSceneUpdates: unique(stage.allowedSceneUpdates),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:574: if (/对称|辅助线|垂直|对应/.test(text) || labState.showSymmetryLine) actions.add("查看对称辅助线");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:575: if (/光路|反射|视线|进入眼睛/.test(text) || labState.showRay) actions.add("查看光路提示");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:576: if (/预测|新位置|如果|迁移/.test(text) || labState.predictionMode) actions.add("先预测再移动物体验证");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:703: showDistance: labState.showDistance === true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:704: showRay: labState.showRay === true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:705: showSymmetryLine: labState.showSymmetryLine === true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:706: showProbeObject: labState.showProbeObject === true,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:707: predictionMode: labState.predictionMode === true
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:879: allowedSceneUpdates: task.allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tutor_state.js:912: sceneUpdate: {},
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:5: supportedSceneUpdates: [
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:6: "predictionMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:8: "showSymmetryLine",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:9: "showDistance",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:10: "measurementMode",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:11: "showRuler",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:12: "showProbeObject",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:13: "showRay"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\affordanceManifest.js:19: sceneUpdateKeys: measurementToolContract.sceneUpdateKeys,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\experiments\plane_mirror\measurementToolContract.js:9: sceneUpdateKeys: ["showDistance", "measurementMode", "showRuler"],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:46: function inferAllowedSceneUpdates(stage = {}, adapter) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:47: const explicit = unique(stage.allowedSceneUpdates || stage.sceneUpdates || stage.supportedSceneUpdates);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:50: if (/预测|想一想|先判断|会怎样/.test(text)) inferred.push("predictionMode", "promptOverlay");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:51: if (/对称|位置关系|镜面两侧/.test(text)) inferred.push("showSymmetryLine");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:52: if (/测量|距离|物距|像距|等距|A.?B|读数|比较.*距离/.test(text)) inferred.push("showDistance", "measurementMode", "showRuler");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:53: if (/白纸|光屏|验证物体|定位|放在|承接/.test(text)) inferred.push("showProbeObject");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:54: if (/光路|反射|反向延长线|眼睛|虚像|镜后|为什么/.test(text)) inferred.push("showRay");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:56: const supported = new Set(adapter?.affordanceManifest?.supportedSceneUpdates || []);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:113: const allowedSceneUpdates = inferAllowedSceneUpdates(stage, adapter);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:137: allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\conceptTaskCompilerNode.js:156: allowedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:81: showDistance: Boolean(labState.showDistance),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:82: measurementMode: Boolean(labState.measurementMode),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:83: showRuler: Boolean(labState.showRuler),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:84: showSymmetryLine: Boolean(labState.showSymmetryLine),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:85: showProbeObject: Boolean(labState.showProbeObject),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\contextBuilderNode.js:86: showRay: Boolean(labState.showRay),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:33: function filterSceneUpdate(sceneUpdate = {}, allowedSceneUpdates = []) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:34: if (!sceneUpdate || typeof sceneUpdate !== "object") return {};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:35: const allowed = new Set(allowedSceneUpdates || []);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:36: if (!allowed.size) return sceneUpdate;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:38: for (const [key, value] of Object.entries(sceneUpdate)) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:65: const allowedSceneUpdates = currentStageRuntime?.allowedSceneUpdates || [];
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:66: const originalSceneUpdate = body.sceneUpdate || {};
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:67: const filteredSceneUpdate = filterSceneUpdate(originalSceneUpdate, allowedSceneUpdates);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:68: const removedSceneUpdates = Object.keys(originalSceneUpdate).filter((key) => !(key in filteredSceneUpdate));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:85: sceneUpdate: filteredSceneUpdate,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:133: removedSceneUpdates,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:45: ...(asArray(stage.allowedSceneUpdates)),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:54: if (/predictionMode|预测|预想|猜想|先说|原有想法|会怎样/.test(text)) return "prediction";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:55: if (/showDistance|measurementMode|showRuler|测量|距离|读数|A.?B|物距|像距/.test(text)) return "measure";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:56: if (/showProbeObject|白纸|光屏|验证物体|定位|承接|触碰/.test(text)) return "probe";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:57: if (/showRay|光路|反射|眼睛|光线|路径|延长线/.test(text)) return "ray";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:58: if (/showSymmetryLine|对称线|辅助线|两侧|位置关系|对应位置|上下|左右|对应/.test(text)) return "position";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:70: predictionMode: "预测提示",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:72: showSymmetryLine: "位置辅助线",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:73: showDistance: "A/B 距离尺",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:74: measurementMode: "A/B 距离尺",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:75: showRuler: "A/B 距离尺",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:76: showProbeObject: "白纸/验证物体",
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:77: showRay: "光路提示"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:222: const { stage, index, kind, requiredMaterialDetails, requiredMaterials, allowedSceneUpdates, expectedStudentActions, sourceTaskOperations } = input;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:230: availableSupports: sceneSupportNames(allowedSceneUpdates),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\inquiryRouteProjection.js:281: allowedSceneUpdates: input.allowedSceneUpdates || [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:41: allowedSceneUpdates: runtime.allowedSceneUpdates || [],
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:80: sceneUpdate: body.sceneUpdate || {},

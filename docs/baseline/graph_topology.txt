@@ -1,0 +1,26 @@
+﻿import { StateGraph, START, END } from "@langchain/langgraph";
+import { TutorGraphState } from "./state.js";
+import { contextBuilderNode } from "./nodes/contextBuilderNode.js";
+import { legacyTutorNode } from "./nodes/legacyTutorNode.js";
+import { conceptTaskCompilerNode } from "./nodes/conceptTaskCompilerNode.js";
+import { completionFinalizerNode } from "./nodes/completionFinalizerNode.js";
+import { responseNormalizerNode } from "./nodes/responseNormalizerNode.js";
+
+// LangGraph Phase 1.6锛氱ǔ瀹氬璇濋摼璺?+ 闈炰镜鍏ュ紡璺嚎缂栬瘧銆?// conceptTaskCompiler 鍙妸璺嚎銆佸櫒鏉愩€佸疄楠?adapter 缂栬瘧鎴愮粨鏋勫寲杩愯鐘舵€侊紝渚涘悗缁妭鐐瑰拰 debug 浣跨敤锛?// 涓嶅惎鐢?dialogueConstraintGuard / completionGuard锛岄伩鍏嶅啀娆＄敤纭棬鎺ц鐩?AI 瀵煎笀鍥炲銆?const workflow = new StateGraph(TutorGraphState)
+  .addNode("contextBuilder", contextBuilderNode)
+  .addNode("conceptTaskCompiler", conceptTaskCompilerNode)
+  .addNode("legacyTutor", legacyTutorNode)
+  .addNode("completionFinalizer", completionFinalizerNode)
+  .addNode("responseNormalizer", responseNormalizerNode)
+  .addEdge(START, "contextBuilder")
+  .addEdge("contextBuilder", "conceptTaskCompiler")
+  .addEdge("conceptTaskCompiler", "legacyTutor")
+  .addEdge("legacyTutor", "completionFinalizer")
+  .addEdge("completionFinalizer", "responseNormalizer")
+  .addEdge("responseNormalizer", END);
+
+const tutorGraph = workflow.compile();
+
+export async function invokeTutorGraph(inputState = {}) {
+  return await tutorGraph.invoke(inputState);
+}

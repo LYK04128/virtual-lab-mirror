@@ -1,0 +1,563 @@
+﻿
+===== graph\nodes\legacyTutorNode.js =====
+
+import { runLegacyTutorLogic } from "../../services/legacyTutorLogic.js";
+
+export async function legacyTutorNode(state) {
+  const request = state.request || {};
+
+  if (request.__graphTestOnly) {
+    return {
+      output: {
+        ok: true,
+        reply: "LangGraph 娴嬭瘯鑺傜偣宸叉垚鍔熻繍琛屻€?,
+        receivedMessage: request.message || request.studentMessage || ""
+      },
+      trace: {
+        legacyTutorNode: {
+          status: "ok",
+          mode: "graph-test-only",
+          receivedMessage: request.message || request.studentMessage || "",
+          timestamp: new Date().toISOString()
+        }
+      }
+    };
+  }
+
+  const startedAt = Date.now();
+  // Phase 1.6 shadow mode: pass compiled route/runtime state into the legacy tutor.
+  // The legacy tutor still writes the student-facing reply, but it can now use
+  // currentStageRuntime / dialoguePolicy / measurementToolContract as internal
+  // model guidance instead of exposing those structures to the learner.
+  const enrichedRequest = {
+    ...request,
+    executableRoadmap: state.route?.executableRoadmap || request.executableRoadmap || [],
+    currentStageRuntime: state.route?.currentStageRuntime || request.currentStageRuntime || null,
+    dialoguePolicy: state.dialogue?.policy || request.dialoguePolicy || null,
+    measurementToolContract: state.measurementToolContract || request.measurementToolContract || null,
+    routeConstrainedDialogue: Boolean(state.route?.currentStageRuntime || request.routeConstrainedDialogue),
+    conceptPackage: state.concept?.conceptPackage || request.conceptPackage || request.conceptStrategy || request.confirmedConceptStrategy || null,
+    experimentAdapter: state.experimentAdapter || request.experimentAdapter || null
+  };
+  const output = await runLegacyTutorLogic(enrichedRequest);
+
+  return {
+    output,
+    trace: {
+      legacyTutorNode: {
+        status: "ok",
+        mode: "legacy-tutor-logic-with-shadow-route-guidance",
+        routeContextPassed: Boolean(enrichedRequest.currentStageRuntime),
+        statusCode: output?.statusCode || 200,
+        elapsedMs: Date.now() - startedAt,
+        timestamp: new Date().toISOString()
+      }
+    }
+  };
+}
+
+===== graph\nodes\completionFinalizerNode.js =====
+
+function getBodyFromOutput(output = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) {
+    return output.body || {};
+  }
+  return output || {};
+}
+
+function withBody(output = {}, body = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) {
+    return { ...output, body };
+  }
+  return body;
+}
+
+function sanitizeCompletedReport(report = null) {
+  if (!report || typeof report !== "object") return report || null;
+  const cleaned = { ...report };
+  cleaned.remainingConfusions = [];
+  if (!cleaned.teacherFeedback || /浠嶉渶|灏氭湭|杩樼己|娌℃湁瀹屾垚|缁х画/.test(String(cleaned.teacherFeedback))) {
+    cleaned.teacherFeedback = "鏈瀹為獙宸插畬鎴愩€傚鐢熷凡缁忓畬鎴愪富瑕佽瀵熴€佹祴閲忋€侀獙璇佸拰瑙ｉ噴锛屽彲浠ユ牴鎹姤鍛婂洖椤捐瘉鎹摼銆?;
+  }
+  return cleaned;
+}
+
+function buildReportState({ report = null, sessionStatus = "in_progress", formats = ["html", "json"] } = {}) {
+  const ready = Boolean(report) || sessionStatus === "completed";
+  return {
+    ready,
+    generatedAt: ready ? new Date().toISOString() : null,
+    formats,
+    report: report ? sanitizeCompletedReport(report) : null,
+  };
+}
+
+function bodyHasCompletionSignal(body = {}) {
+  return Boolean(
+    body.sessionStatus === "completed" ||
+    body.reportState?.ready === true ||
+    body.finalReportReady === true ||
+    body.exportReady === true ||
+    body.experimentReport ||
+    body.report
+  );
+}
+
+function finalStageIndexFromState(state = {}) {
+  const roadmap = state.route?.roadmap || state.request?.roadmap || [];
+  if (Array.isArray(roadmap) && roadmap.length) return roadmap.length - 1;
+  return Number(state.route?.currentStageIndex ?? state.request?.currentStageIndex ?? 0) || 0;
+}
+
+export async function completionFinalizerNode(state = {}) {
+  const output = state.output || {};
+  const body = getBodyFromOutput(output);
+  const report = sanitizeCompletedReport(body.experimentReport || body.report || body.reportState?.report || null);
+  const completed = bodyHasCompletionSignal({ ...body, experimentReport: report, report });
+  const finalStageIndex = finalStageIndexFromState(state);
+
+  if (!completed) {
+    return {
+      output,
+      trace: {
+        completionFinalizerNode: {
+          status: "ok",
+          completed: false,
+          reason: "no completion signal",
+          timestamp: new Date().toISOString(),
+        },
+      },
+    };
+  }
+
+  const reportState = {
+    ...buildReportState({ report, sessionStatus: "completed" }),
+    ...(body.reportState && typeof body.reportState === "object" ? body.reportState : {}),
+    ready: true,
+    report,
+    formats: body.reportState?.formats || ["html", "json"],
+  };
+
+  const stageProgress = {
+    ...(body.stageProgress || {}),
+    currentStageCompleted: true,
+    conclusionReached: true,
+    shouldAdvance: false,
+    isFinalStage: true,
+    experimentCompleted: true,
+    reportGenerated: Boolean(reportState.ready),
+    sessionStatus: "completed",
+    nextStageIndex: finalStageIndex,
+    evidence: body.stageProgress?.evidence || "瀹為獙宸插畬鎴愶紝鎶ュ憡宸茬敓鎴愩€?,
+  };
+
+  const normalizedBody = {
+    ...body,
+    ok: body.ok !== false,
+    sessionStatus: "completed",
+    currentStageIndex: finalStageIndex,
+    finalReportReady: true,
+    exportReady: true,
+    experimentReport: report,
+    report,
+    reportState,
+    stageProgress,
+  };
+
+  return {
+    output: withBody(output, normalizedBody),
+    trace: {
+      completionFinalizerNode: {
+        status: "ok",
+        completed: true,
+        finalStageIndex,
+        hasReport: Boolean(report),
+        timestamp: new Date().toISOString(),
+      },
+    },
+  };
+}
+
+===== graph\nodes\responseNormalizerNode.js =====
+
+function getBodyFromOutput(output = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) {
+    return output.body || {};
+  }
+  return output || {};
+}
+
+function getStatusCode(output = {}) {
+  const statusCode = Number(output?.statusCode || output?.status || 200);
+  return Number.isFinite(statusCode) ? statusCode : 200;
+}
+
+function sanitizeCompletedReport(report = null) {
+  if (!report || typeof report !== "object") return report || null;
+  const cleaned = { ...report };
+  if (cleaned.remainingConfusions && Array.isArray(cleaned.remainingConfusions) && (cleaned.sessionStatus === "completed" || cleaned.teacherFeedback?.includes("瀹屾垚"))) {
+    cleaned.remainingConfusions = [];
+  }
+  return cleaned;
+}
+
+function summarizeCurrentStageRuntime(runtime = null) {
+  if (!runtime || typeof runtime !== "object") return null;
+  return {
+    stageId: runtime.stageId || null,
+    stageIndex: runtime.stageIndex ?? null,
+    title: runtime.title || null,
+    inquiryStageKind: runtime.inquiryStageKind || null,
+    studentVisibleStage: runtime.studentVisibleStage || null,
+    tutorGuidanceStage: runtime.tutorGuidanceStage ? {
+      targetConcepts: runtime.tutorGuidanceStage.targetConcepts || [],
+      tutorMoves: runtime.tutorGuidanceStage.tutorMoves || runtime.tutorGuidanceStage.allowedTutorMoves || [],
+      forbiddenTutorMoves: runtime.tutorGuidanceStage.forbiddenTutorMoves || []
+    } : null,
+    assessmentStage: runtime.assessmentStage ? {
+      evidenceSlots: runtime.assessmentStage.evidenceSlots || [],
+      conceptSlots: runtime.assessmentStage.conceptSlots || [],
+      completionContract: runtime.assessmentStage.completionContract || null,
+      hiddenFromStudent: true
+    } : null,
+    allowedSceneUpdates: runtime.allowedSceneUpdates || [],
+    requiredMaterials: runtime.requiredMaterials || []
+  };
+}
+
+function buildLangGraphDebug(state = {}) {
+  const trace = state.trace || {};
+  const currentStageRuntime = state.route?.currentStageRuntime || state.controller?.currentStageRuntime || null;
+  return {
+    graphMode: "phase1_6_compiled_context_legacy_reply",
+    activeNodes: ["contextBuilder", "conceptTaskCompiler", "legacyTutor", "completionFinalizer", "responseNormalizer"],
+    inactiveSafetyNodes: ["dialogueConstraintGuard", "completionGuard"],
+    hardRouteGatingEnabled: false,
+    routeVersion: state.route?.routeVersion || state.request?.routeVersion || 1,
+    executableRoadmapCount: Array.isArray(state.route?.executableRoadmap) ? state.route.executableRoadmap.length : 0,
+    currentStageRuntime: summarizeCurrentStageRuntime(currentStageRuntime),
+    traceKeys: Object.keys(trace)
+  };
+}
+
+function normalizeBody(body = {}, state = {}) {
+  const report = sanitizeCompletedReport(body.experimentReport || body.report || body.reportState?.report || null);
+  const ready = Boolean(
+    report ||
+    body.sessionStatus === "completed" ||
+    body.reportState?.ready === true ||
+    body.finalReportReady === true ||
+    body.exportReady === true
+  );
+  const reportState = {
+    ...(body.reportState && typeof body.reportState === "object" ? body.reportState : {}),
+    ready,
+    generatedAt: body.reportState?.generatedAt || (ready ? new Date().toISOString() : null),
+    formats: body.reportState?.formats || ["html", "json"],
+    report,
+  };
+  return {
+    ok: body.ok !== false,
+    reply: body.reply || "",
+    sceneUpdate: body.sceneUpdate || {},
+    stageProgress: body.stageProgress || null,
+    currentStageIndex: body.currentStageIndex,
+    roadmap: body.roadmap,
+    sessionStatus: ready ? "completed" : (body.sessionStatus || "in_progress"),
+    finalReportReady: ready,
+    exportReady: ready,
+    experimentReport: report,
+    report,
+    reportState,
+    debug: {
+      ...(body.debug || {}),
+      langGraph: buildLangGraphDebug(state)
+    },
+    ...body,
+    sessionStatus: ready ? "completed" : (body.sessionStatus || "in_progress"),
+    finalReportReady: ready,
+    exportReady: ready,
+    experimentReport: report,
+    report,
+    reportState,
+    debug: {
+      ...(body.debug || {}),
+      langGraph: buildLangGraphDebug(state)
+    },
+  };
+}
+
+export async function responseNormalizerNode(state = {}) {
+  const output = state.output || {};
+  const body = normalizeBody(getBodyFromOutput(output), state);
+  const statusCode = getStatusCode(output);
+
+  return {
+    output: {
+      statusCode,
+      body,
+    },
+    trace: {
+      responseNormalizerNode: {
+        status: "ok",
+        statusCode,
+        sessionStatus: body.sessionStatus,
+        reportReady: Boolean(body.reportState?.ready),
+        timestamp: new Date().toISOString(),
+      },
+    },
+  };
+}
+
+===== graph\nodes\completionGuardNode.js =====
+
+import { assessCompletionContract } from "./routeSlotAssessment.js";
+
+function getBodyFromOutput(output = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) return output.body || {};
+  return output || {};
+}
+
+function withBody(output = {}, body = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) return { ...output, body };
+  return body;
+}
+
+function hasCompletionSignal(body = {}) {
+  return Boolean(
+    body.sessionStatus === "completed" ||
+    body.stageProgress?.sessionStatus === "completed" ||
+    body.stageProgress?.experimentCompleted === true ||
+    body.finalReportReady === true ||
+    body.exportReady === true ||
+    body.experimentReport ||
+    body.report ||
+    body.reportState?.ready === true
+  );
+}
+
+export async function completionGuardNode(state = {}) {
+  const output = state.output || {};
+  const body = getBodyFromOutput(output);
+  const currentStageRuntime = state.route?.currentStageRuntime || state.controller?.currentStageRuntime || null;
+  const contract = currentStageRuntime?.completionContract || null;
+  const shouldCheck = hasCompletionSignal(body) || body.stageProgress?.shouldAdvance === true || body.stageProgress?.canAdvance === true;
+
+  if (!shouldCheck || !contract || !Array.isArray(contract.requiredSlots) || contract.requiredSlots.length === 0 || contract.minimumPolicy === "legacy_allowed") {
+    return {
+      output,
+      trace: {
+        completionGuardNode: {
+          status: "ok",
+          checked: false,
+          reason: !shouldCheck ? "no completion candidate" : "no route contract",
+          timestamp: new Date().toISOString()
+        }
+      }
+    };
+  }
+
+  const assessment = assessCompletionContract({ contract, state, body, includeTutorReply: false });
+  if (assessment.complete) {
+    return {
+      output,
+      trace: {
+        completionGuardNode: {
+          status: "ok",
+          checked: true,
+          passed: true,
+          contractType: contract.contractType,
+          satisfiedSlots: assessment.satisfiedSlots,
+          timestamp: new Date().toISOString()
+        }
+      }
+    };
+  }
+
+  const stageProgress = {
+    ...(body.stageProgress || {}),
+    currentStageCompleted: false,
+    conclusionReached: false,
+    shouldAdvance: false,
+    canAdvance: false,
+    experimentCompleted: false,
+    reportGenerated: false,
+    sessionStatus: "in_progress",
+    missingRequirements: assessment.missingSlots,
+    evidence: "褰撳墠闃舵杩橀渶瑕佺户缁畬鎴愭湰姝ユ搷浣溿€佽瀵熸垨瑙ｉ噴銆?
+  };
+
+  const guardedBody = {
+    ...body,
+    sessionStatus: "in_progress",
+    finalReportReady: false,
+    exportReady: false,
+    experimentReport: null,
+    report: null,
+    reportState: {
+      ...(body.reportState || {}),
+      ready: false,
+      report: null
+    },
+    stageProgress,
+    reply: body.reply || ""
+  };
+
+  return {
+    output: withBody(output, guardedBody),
+    trace: {
+      completionGuardNode: {
+        status: "ok",
+        checked: true,
+        passed: false,
+        contractType: contract.contractType,
+        missingSlots: assessment.missingSlots,
+        timestamp: new Date().toISOString()
+      }
+    }
+  };
+}
+
+===== graph\nodes\dialogueConstraintGuardNode.js =====
+
+import { assessCompletionContract } from "./routeSlotAssessment.js";
+
+function getBodyFromOutput(output = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) return output.body || {};
+  return output || {};
+}
+
+function withBody(output = {}, body = {}) {
+  if (output && typeof output === "object" && Object.prototype.hasOwnProperty.call(output, "body")) return { ...output, body };
+  return body;
+}
+
+function stringIncludesAny(source = "", patterns = []) {
+  return patterns.some((pattern) => {
+    if (!pattern) return false;
+    if (pattern instanceof RegExp) return pattern.test(source);
+    return source.includes(String(pattern));
+  });
+}
+
+function sanitizeMeasurementReply(reply = "") {
+  let cleaned = String(reply || "");
+  cleaned = cleaned.replace(/鐐瑰嚮\s*璁板綍(?:褰撳墠)?娴嬮噺/g, "璇诲彇 A/B 璺濈灏虹殑璇绘暟骞跺憡璇夋垜");
+  cleaned = cleaned.replace(/璁板綍褰撳墠娴嬮噺/g, "璇诲彇褰撳墠宸ュ叿璇绘暟");
+  cleaned = cleaned.replace(/绯荤粺(?:浼殀宸瞸灏??鑷姩璁板綍(?:娴嬮噺)?鏁版嵁/g, "绯荤粺涓嶄細鑷姩璁板綍鏁版嵁");
+  cleaned = cleaned.replace(/measurementRecords/g, "浣犲彛澶存姤鍛婄殑娴嬮噺璇绘暟");
+  cleaned = cleaned.replace(/鍙嫋鍔ㄥ埢搴﹀昂/g, "A/B 璺濈灏?);
+  cleaned = cleaned.replace(/鍒诲害灏?g, "A/B 璺濈灏?);
+  cleaned = cleaned.replace(/閫氳繃瀵归綈鍜岃褰曡幏寰楄瘉鎹?g, "閫氳繃鎷栧姩 A銆丅 涓ょ璇诲彇璺濈锛屽苟鎶婅鏁拌鍑烘潵");
+  return cleaned;
+}
+
+function filterSceneUpdate(sceneUpdate = {}, allowedSceneUpdates = []) {
+  if (!sceneUpdate || typeof sceneUpdate !== "object") return {};
+  const allowed = new Set(allowedSceneUpdates || []);
+  if (!allowed.size) return sceneUpdate;
+  const filtered = {};
+  for (const [key, value] of Object.entries(sceneUpdate)) {
+    if (allowed.has(key)) filtered[key] = value;
+  }
+  return filtered;
+}
+
+function shouldBlockAdvance(body = {}, currentStageRuntime = null, state = {}) {
+  const contract = currentStageRuntime?.completionContract;
+  const wantsAdvance = Boolean(
+    body.stageProgress?.shouldAdvance === true ||
+    body.stageProgress?.canAdvance === true ||
+    body.stageProgress?.currentStageCompleted === true ||
+    body.sessionStatus === "completed" ||
+    body.finalReportReady === true ||
+    body.exportReady === true
+  );
+  if (!wantsAdvance || !contract || !Array.isArray(contract.requiredSlots) || contract.requiredSlots.length === 0 || contract.minimumPolicy === "legacy_allowed") {
+    return { block: false, assessment: null };
+  }
+  const assessment = assessCompletionContract({ contract, state, body, includeTutorReply: false });
+  return { block: !assessment.complete, assessment };
+}
+
+export async function dialogueConstraintGuardNode(state = {}) {
+  const output = state.output || {};
+  const body = getBodyFromOutput(output);
+  const currentStageRuntime = state.route?.currentStageRuntime || state.controller?.currentStageRuntime || null;
+  const allowedSceneUpdates = currentStageRuntime?.allowedSceneUpdates || [];
+  const originalSceneUpdate = body.sceneUpdate || {};
+  const filteredSceneUpdate = filterSceneUpdate(originalSceneUpdate, allowedSceneUpdates);
+  const removedSceneUpdates = Object.keys(originalSceneUpdate).filter((key) => !(key in filteredSceneUpdate));
+  const originalReply = body.reply || "";
+  const cleanedReply = sanitizeMeasurementReply(originalReply);
+
+  const illegalMeasurementLanguage = stringIncludesAny(originalReply, [
+    "measurementRecords",
+    "璁板綍褰撳墠娴嬮噺",
+    "鐐瑰嚮璁板綍",
+    "鍙嫋鍔ㄥ埢搴﹀昂",
+    "绯荤粺鑷姩璁板綍",
+    "閫氳繃瀵归綈鍜岃褰曡幏寰楄瘉鎹?
+  ]);
+
+  const { block, assessment } = shouldBlockAdvance(body, currentStageRuntime, state);
+  let nextBody = {
+    ...body,
+    reply: cleanedReply,
+    sceneUpdate: filteredSceneUpdate,
+    routeConstrainedDialogue: {
+      currentStageId: currentStageRuntime?.stageId || null,
+      currentStageTitle: currentStageRuntime?.title || null,
+      allowedTutorMoves: currentStageRuntime?.allowedTutorMoves || [],
+      forbiddenTutorMoves: currentStageRuntime?.forbiddenTutorMoves || [],
+      evidenceSlots: currentStageRuntime?.evidenceSlots || [],
+      conceptSlots: currentStageRuntime?.conceptSlots || [],
+      completionContract: currentStageRuntime?.completionContract || null
+    }
+  };
+
+  if (block) {
+    nextBody = {
+      ...nextBody,
+      reply: body.reply || "",
+      sessionStatus: "in_progress",
+      finalReportReady: false,
+      exportReady: false,
+      experimentReport: null,
+      report: null,
+      reportState: {
+        ...(body.reportState || {}),
+        ready: false,
+        report: null
+      },
+      stageProgress: {
+        ...(body.stageProgress || {}),
+        currentStageCompleted: false,
+        conclusionReached: false,
+        shouldAdvance: false,
+        canAdvance: false,
+        experimentCompleted: false,
+        reportGenerated: false,
+        sessionStatus: "in_progress",
+        missingRequirements: assessment.missingSlots,
+        evidence: "褰撳墠闃舵杩橀渶瑕佺户缁畬鎴愭湰姝ユ搷浣溿€佽瀵熸垨瑙ｉ噴銆?
+      }
+    };
+  }
+
+  return {
+    output: withBody(output, nextBody),
+    trace: {
+      dialogueConstraintGuardNode: {
+        status: "ok",
+        hasCurrentStageRuntime: Boolean(currentStageRuntime),
+        currentStageId: currentStageRuntime?.stageId || null,
+        removedSceneUpdates,
+        measurementLanguageSanitized: illegalMeasurementLanguage,
+        advanceBlockedByContract: block,
+        missingSlots: assessment?.missingSlots || [],
+        timestamp: new Date().toISOString()
+      }
+    }
+  };
+}

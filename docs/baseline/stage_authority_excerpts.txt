@@ -1,0 +1,547 @@
+﻿
+  services\sessionControl.js:5:const clone = (value) => value == null ? value : JSON.parse(JSON.stringify(value));
+  services\sessionControl.js:6:const asArray = (value) => Array.isArray(value) ? value : [];
+  services\sessionControl.js:7:const clampIndex = (index, length) => Math.max(0, Math.min(Number(index) || 0, Math.max(len
+gth - 1, 0)));
+  services\sessionControl.js:8:const stageId = (stage = {}, index = 0) => String(stage.id || stage.stageId || stage.taskId
+ || `stage_${index + 1}`);
+  services\sessionControl.js:9:
+> services\sessionControl.js:10:function createRouteState(roadmap = [], currentStageIndex = 0) {
+  services\sessionControl.js:11:  const activeRoadmap = clone(asArray(roadmap));
+  services\sessionControl.js:12:  return {
+  services\sessionControl.js:13:    originalRoadmap: clone(activeRoadmap),
+  services\sessionControl.js:14:    activeRoadmap,
+> services\sessionControl.js:15:    currentStageIndex: clampIndex(currentStageIndex, activeRoadmap.length),
+  services\sessionControl.js:16:    routeVersion: 1,
+  services\sessionControl.js:17:    revisions: [],
+  services\sessionControl.js:18:    updatedAt: new Date().toISOString()
+  services\sessionControl.js:19:  };
+  services\sessionControl.js:20:}
+  services\sessionControl.js:21:
+> services\sessionControl.js:22:export function resolveSessionRoute(sessionId = "default", clientRoadmap = [], currentStag
+eIndex = 0, { reset = false } = {}) {
+  services\sessionControl.js:23:  let state = routeStates.get(sessionId);
+  services\sessionControl.js:24:  if (!state || reset) {
+> services\sessionControl.js:25:    state = createRouteState(clientRoadmap, currentStageIndex);
+  services\sessionControl.js:26:  } else {
+  services\sessionControl.js:27:    // The original front-end roadmap stays authoritative until a teacher explicitly revis
+es it.
+  services\sessionControl.js:28:    if (!state.revisions.length && asArray(clientRoadmap).length) {
+  services\sessionControl.js:29:      state.originalRoadmap = clone(clientRoadmap);
+  services\sessionControl.js:30:      state.activeRoadmap = clone(clientRoadmap);
+  services\sessionControl.js:31:    }
+> services\sessionControl.js:32:    state.currentStageIndex = clampIndex(currentStageIndex, state.activeRoadmap.length);
+  services\sessionControl.js:33:    state.updatedAt = new Date().toISOString();
+  services\sessionControl.js:34:  }
+  services\sessionControl.js:35:  routeStates.set(sessionId, state);
+  services\sessionControl.js:36:  return clone(state);
+  services\sessionControl.js:37:}
+  services\sessionControl.js:38:
+  services\sessionControl.js:39:export function getSessionRoute(sessionId = "default") {
+  services\sessionControl.js:40:  return clone(routeStates.get(sessionId) || null);
+  services\sessionControl.js:41:}
+  services\sessionControl.js:42:
+> services\sessionControl.js:43:export function updateSessionRoutePosition(sessionId = "default", nextStageIndex = 0) {
+  services\sessionControl.js:44:  const state = routeStates.get(sessionId);
+  services\sessionControl.js:45:  if (!state) return null;
+> services\sessionControl.js:46:  state.currentStageIndex = clampIndex(nextStageIndex, state.activeRoadmap.length);
+  services\sessionControl.js:47:  state.updatedAt = new Date().toISOString();
+  services\sessionControl.js:48:  routeStates.set(sessionId, state);
+  services\sessionControl.js:49:  return clone(state);
+  services\sessionControl.js:50:}
+  services\sessionControl.js:51:
+  services\sessionControl.js:52:export function applyRouteRevision(sessionId = "default", revision = {}) {
+  services\sessionControl.js:53:  const state = routeStates.get(sessionId);
+  services\sessionControl.js:54:  if (!state) throw new Error("Session route has not been initialized.");
+> services\sessionControl.js:55:  const currentIndex = clampIndex(revision.currentStageIndex ?? state.currentStageIndex, s
+tate.activeRoadmap.length);
+  services\sessionControl.js:56:  const roadmap = clone(state.activeRoadmap);
+  services\sessionControl.js:57:  let nextRoadmap = roadmap;
+  services\sessionControl.js:58:
+  services\sessionControl.js:59:  if (revision.type === "insert_after_current") {
+  services\sessionControl.js:60:    if (!revision.stage || typeof revision.stage !== "object") throw new Error("insert_aft
+er_current requires stage.");
+  services\sessionControl.js:61:    const stage = { ...clone(revision.stage) };
+  services\sessionControl.js:62:    stage.id = stageId(stage, currentIndex + 1);
+  services\sessionControl.js:63:    nextRoadmap = [...roadmap.slice(0, currentIndex + 1), stage, ...roadmap.slice(currentI
+ndex + 1)];
+  server.js:1694:  ].map((x) => String(x || "")).join(" ");
+  server.js:1695:
+  server.js:1696:  return /理由|解释|判断|看法|想法|初始|外显|直觉|位置/.test(stageText);
+  server.js:1697:}
+  server.js:1698:
+> server.js:1699:function inferStageCompletion({ currentStageIndex, currentStage = {}, studentMessage = "", dialogueHistor
+y = [] }) {
+  server.js:1700:  // 只用学生话语做本地判断，避免把 AI 导师自己的“理由/证据”等词误算成学生已完成。
+  server.js:1701:  const text = studentOnlyDialogueText(dialogueHistory, studentMessage);
+> server.js:1702:  const keywords = stageConclusionKeywords(currentStageIndex);
+  server.js:1703:  const matched = keywords.filter((k) => text.includes(k));
+  server.js:1704:
+  server.js:1705:  const hasConclusion = /所以|因此|我觉得|我认为|我的结论|结论是|说明|规律|因为|可以证明|应该是|不是|是/.test(text);
+  server.js:1706:  const hasJudgement = hasPositionJudgement(text);
+  server.js:1707:  const hasEvidence = hasReasonOrEvidence(text);
+  server.js:1708:  const startIntent = isExperimentStartIntent(studentMessage);
+  server.js:1709:  const acceptsStart = stageCanAcceptStartIntent(currentStage);
+  server.js:1710:  const reasonStage = stageIsReasonElicitation(currentStage);
+  server.js:1749:    prefix: base,
+  server.js:1750:    fallback: "现在我们继续下一步实验。"
+  server.js:1751:  });
+  server.js:1752:}
+  server.js:1753:
+> server.js:1754:function fallbackTutorReply({ studentMessage, roadmap, currentStageIndex, labState }) {
+> server.js:1755:  const currentStage = roadmap[currentStageIndex] || roadmap[0];
+  server.js:1756:  const sceneUpdate = inferSupportiveSceneUpdate({ currentStage, labState, studentMessage });
+  server.js:1757:
+  server.js:1758:  if (studentMessage === "__OPENING__") {
+  server.js:1759:    return {
+  server.js:1760:      reply: enforceOneQuestion(currentStage.starterPrompt || "你先观察一下镜子里的像，它看起来在哪里？"),
+  server.js:1761:      dialogueMove: currentStage.dialogueMove,
+  server.js:1762:      thinkingGoal: currentStage.thinkingGoal,
+  server.js:1763:      stageProgress: {
+> server.js:1764:        currentStageIndex,
+> server.js:1765:        shouldAdvance: false,
+> server.js:1766:        nextStageIndex: currentStageIndex,
+  server.js:1767:        evidence: "实验刚开始，先进入当前探究阶段。"
+  server.js:1768:      },
+  server.js:1769:      sceneUpdate: {},
+  server.js:1770:      pedagogicalReason: "开场阶段先建立观察情境。"
+  server.js:1771:    };
+  server.js:1772:  }
+  server.js:1773:
+  server.js:1774:  return {
+  server.js:1775:    reply: enforceOneQuestion(currentStage.starterPrompt || "你能再说说你的观察吗？"),
+  server.js:1776:    dialogueMove: currentStage.dialogueMove,
+  server.js:1777:    thinkingGoal: currentStage.thinkingGoal,
+  server.js:1778:    stageProgress: {
+> server.js:1779:      currentStageIndex,
+> server.js:1780:      shouldAdvance: false,
+> server.js:1781:      nextStageIndex: currentStageIndex,
+  server.js:1782:      evidence: "fallback mode, no stage judgement from model."
+  server.js:1783:    },
+  server.js:1784:    sceneUpdate,
+  server.js:1785:    pedagogicalReason: "fallback response based on roadmap."
+  server.js:1786:  };
+  server.js:1787:}
+  server.js:1788:
+  server.js:1789:function saveLog(sessionId, event) {
+  server.js:5074:
+  server.js:5075:function routeAfterStageAssessment({ canAdvance = false, safeStageIndex = 0, roadmap = [], currentStatus 
+= "in_progress" } = {}) {
+  server.js:5076:  const maxStageIndex = Math.max((roadmap || []).length - 1, 0);
+  server.js:5077:  const isFinalStage = safeStageIndex >= maxStageIndex;
+  server.js:5078:  if (currentStatus === "completed") {
+> server.js:5079:    return { nextNode: "END", sessionStatus: "completed", nextStageIndex: safeStageIndex, isFinalStage, s
+houldAdvance: false, shouldGenerateReport: false };
+  server.js:5080:  }
+  server.js:5081:  if (!canAdvance) {
+> server.js:5082:    return { nextNode: "TutorResponder", sessionStatus: "in_progress", nextStageIndex: safeStageIndex, is
+FinalStage, shouldAdvance: false, shouldGenerateReport: false };
+  server.js:5083:  }
+  server.js:5084:  if (isFinalStage) {
+> server.js:5085:    return { nextNode: "ReportGenerator", sessionStatus: "ready_to_complete", nextStageIndex: safeStageIn
+dex, isFinalStage, shouldAdvance: false, shouldGenerateReport: true };
+  server.js:5086:  }
+> server.js:5087:  return { nextNode: "TutorResponder", sessionStatus: "in_progress", nextStageIndex: Math.min(safeStageIn
+dex + 1, maxStageIndex), isFinalStage, shouldAdvance: true, shouldGenerateReport: false };
+  server.js:5088:}
+  server.js:5089:
+  server.js:5090:function normalizeTutorDecision(raw = {}, fallback = {}) {
+  server.js:5091:  const learnerMemoryUpdate = raw.learnerMemoryUpdate && typeof raw.learnerMemoryUpdate === "object"
+  server.js:5092:    ? raw.learnerMemoryUpdate
+  server.js:5093:    : {};
+  server.js:5094:  const stageAssessment = raw.stageAssessment && typeof raw.stageAssessment === "object"
+  server.js:5095:    ? raw.stageAssessment
+  server.js:5277:    sessionId = "default",
+  server.js:5278:    studentMessage = "",
+  server.js:5279:    labState = {},
+  server.js:5280:    dialogueHistory = [],
+  server.js:5281:    roadmap: rawRoadmap = [],
+> server.js:5282:    currentStageIndex = 0,
+  server.js:5283:    conceptStrategy: rawConceptStrategy = null,
+  server.js:5284:    confirmedConceptStrategy: rawConfirmedConceptStrategy = null,
+  server.js:5285:    conceptPackage: rawConceptPackage = null,
+  server.js:5286:    executableRoadmap = [],
+  server.js:5287:    currentStageRuntime = null,
+  server.js:5288:    dialoguePolicy = null,
+  server.js:5289:    measurementToolContract = null,
+  server.js:5290:    routeConstrainedDialogue = false,
+  server.js:5309:      finalReportReady: Boolean(report),
+  server.js:5310:      exportReady: Boolean(report),
+  server.js:5311:      experimentReport: report,
+  server.js:5312:      report,
+  server.js:5313:      reportState: buildReportState({ report, sessionStatus: "completed" }),
+> server.js:5314:      currentStageIndex,
+  server.js:5315:      stageProgress: {
+> server.js:5316:        currentStageIndex,
+> server.js:5317:        currentStageCompleted: true,
+  server.js:5318:        conclusionReached: true,
+> server.js:5319:        shouldAdvance: false,
+> server.js:5320:        nextStageIndex: currentStageIndex,
+  server.js:5321:        evidence: "实验会话已经结束。"
+  server.js:5322:      },
+  server.js:5323:      sceneUpdate: {},
+  server.js:5324:      roadmap: normaliseRoadmap(rawRoadmap)
+  server.js:5325:    } };
+  server.js:5326:  }
+  server.js:5327:
+  server.js:5328:  let roadmap = normaliseRoadmap(rawRoadmap);
+  server.js:5332:    : null;
+  server.js:5333:  if (conceptStrategy) {
+  server.js:5334:    roadmap = enrichRoadmapWithConceptTasks(roadmap, conceptStrategy);
+  server.js:5335:  }
+  server.js:5336:  const maxStageIndex = Math.max(roadmap.length - 1, 0);
+> server.js:5337:  const safeStageIndex = studentMessage === "__OPENING__" ? 0 : Math.max(0, Math.min(Number(currentStageI
+ndex) || 0, maxStageIndex));
+  server.js:5338:  const currentStage = roadmap[safeStageIndex];
+  server.js:5339:  const isFinalStageNow = safeStageIndex >= maxStageIndex;
+  server.js:5340:  const recentTutorQuestions = getRecentTutorQuestions(dialogueHistory);
+  server.js:5341:  const supportiveSceneUpdate = studentMessage === "__OPENING__" ? {} : inferSupportiveSceneUpdate({ curr
+entStage, labState, studentMessage });
+  server.js:5342:  const previousLearnerMemory = normalizeLearnerMemory(sessionLearnerMemories.get(sessionId) || {});
+  server.js:5343:  const tutorState = buildTutorState(
+  server.js:5344:    {
+  server.js:5345:      ...(req.body || {}),
+  server.js:5346:      roadmap,
+> server.js:5347:      currentStageIndex: safeStageIndex,
+  server.js:5348:      conceptStrategy,
+  server.js:5349:      confirmedConceptStrategy: conceptStrategy,
+  server.js:5350:      learnerMemory: previousLearnerMemory,
+  server.js:5351:      sessionStatus: currentSessionStatus
+  server.js:5352:    },
+  server.js:5353:    sessionLogs.get(sessionId) || []
+  server.js:5354:  );
+  server.js:5355:
+  server.js:5409:    physicsConsistency,
+  server.js:5410:    evidenceOperationAssessment
+  server.js:5411:  });
+  server.js:5412:
+  server.js:5413:  if (!client) {
+> server.js:5414:    const fallback = fallbackTutorReply({ studentMessage, roadmap, currentStageIndex: safeStageIndex, lab
+State });
+  server.js:5415:    return { statusCode: 200, body: {
+  server.js:5416:      ok: true,
+  server.js:5417:      source: "fallback",
+  server.js:5418:      roadmap,
+> server.js:5419:      currentStageIndex: safeStageIndex,
+  server.js:5420:      sessionStatus: currentSessionStatus,
+  server.js:5421:      finalReportReady: false,
+  server.js:5422:      exportReady: false,
+  server.js:5423:      experimentReport: null,
+  server.js:5424:      report: null,
+  server.js:5425:      reportState: buildReportState({ report: null, sessionStatus: currentSessionStatus }),
+  server.js:5426:      debug: { tutorState, experimentWorldModel, studentClaims, physicsConsistency, evidenceOperationAsse
+ssment, capabilityStageGatePreview },
+  server.js:5427:      ...fallback
+  server.js:5460:    role: "context_orchestrator_output",
+  server.js:5461:    designPrinciple: "后端只提供上下文、学生记忆、实验状态和路线约束；教学判断由 AI 导师基于上下文完成。",
+  server.js:5462:    learnerMemory: memoryForTutor(previousLearnerMemory),
+  server.js:5463:    tutorState,
+  server.js:5464:    currentStage,
+> server.js:5465:    currentStageIndex: safeStageIndex,
+  server.js:5466:    routeConstrainedDialogue: Boolean(routeConstrainedDialogue || currentStageRuntime),
+  server.js:5467:    executableRoadmap,
+  server.js:5468:    currentStageRuntime,
+  server.js:5469:    routeGuidanceForModel,
+  server.js:5470:    dialoguePolicy,
+  server.js:5471:    measurementToolContract,
+  server.js:5472:    stageRequirements: {
+  server.js:5473:      requiredExperimentBehaviours: currentStage.requiredExperimentBehaviours || currentStage.experimentT
+ask || currentStage.studentAction || currentStage.action || "",
+  server.js:5474:      expectedConceptExpression: currentStage.expectedConceptExpression || currentStage.expectedStudentTh
+inkingBehavior || currentStage.advanceCondition || "",
+  server.js:5475:      requiredEvidence: currentStage.requiredEvidence || currentStage.expectedEvidence || currentStage.ev
+idence || []
+  server.js:5476:    },
+  server.js:5477:    route: {
+  server.js:5478:      roadmap,
+> server.js:5479:      currentStageIndex: safeStageIndex,
+  server.js:5480:      isFinalStage: safeStageIndex >= Math.max(roadmap.length - 1, 0),
+  server.js:5481:      sessionStatus: currentSessionStatus,
+  server.js:5482:      currentStageTitle: currentStage?.stageName || currentStage?.title || tutorState.route.currentStageN
+ame
+  server.js:5483:    },
+  server.js:5484:    experimentContext: {
+  server.js:5485:      conceptPackage: rawConceptPackage || null,
+  server.js:5486:      confirmedConceptStrategy: conceptStrategy,
+  server.js:5487:      activeMaterials: tutorState.materials?.currentActive || [],
+  server.js:5555:    }
+  server.js:5556:  };
+  server.js:5557:
+  server.js:5558:  console.log("\n===== AI TUTOR REQUEST =====");
+  server.js:5559:  console.log("studentMessage:", studentMessage);
+> server.js:5560:  console.log("currentStageIndex:", safeStageIndex);
+  server.js:5561:  console.log("currentStage:", currentStage?.stageName || currentStage?.title || tutorState.route.current
+StageName);
+  server.js:5562:  console.log("supportiveSceneUpdate:", supportiveSceneUpdate);
+  server.js:5563:  console.log("history length:", dialogueHistory.length);
+  server.js:5564:  console.log("============================\n");
+  server.js:5565:
+  server.js:5566:  try {
+  server.js:5567:    const completion = await client.chat.completions.create({
+  server.js:5568:      model: MODEL,
+  server.js:5609:    console.log("\n===== AI RAW RESPONSE =====");
+  server.js:5610:    console.log(raw);
+  server.js:5611:    console.log("===========================\n");
+  server.js:5612:
+  server.js:5613:    const parsed = safeJsonParse(raw, null);
+> server.js:5614:    const fallback = fallbackTutorReply({ studentMessage, roadmap, currentStageIndex: safeStageIndex, lab
+State });
+  server.js:5615:    const decision = normalizeTutorDecision(parsed || {}, fallback);
+  server.js:5616:
+  server.js:5617:    // Model-centred stage progression: no backend keyword rules decide completion.
+  server.js:5618:    // The model must judge current stage requirements from currentStage + tutorState + learnerMemory.
+  server.js:5619:    const stageAssessment = decision.stageAssessment;
+  server.js:5620:    const finalCompletionDecision = shouldForceCompleteFinalStage({
+  server.js:5621:      studentMessage,
+  server.js:5622:      safeStageIndex,
+  server.js:5728:      canAdvance: modelCanAdvance,
+  server.js:5729:      safeStageIndex,
+  server.js:5730:      roadmap,
+  server.js:5731:      currentStatus: currentSessionStatus
+  server.js:5732:    });
+> server.js:5733:    const boundedNextStageIndex = routeDecision.nextStageIndex;
+> server.js:5734:    const canAdvance = routeDecision.shouldAdvance;
+> server.js:5735:    const stageForScene = canAdvance ? (roadmap[boundedNextStageIndex] || currentStage) : currentStage;
+  server.js:5736:    const nextStageSceneUpdate = canAdvance
+  server.js:5737:      ? {
+  server.js:5738:          ...stageEntrySceneUpdate({ currentStage: stageForScene, stage: stageForScene, labState, student
+Message }),
+  server.js:5739:          ...inferSupportiveSceneUpdate({ currentStage: stageForScene, labState, studentMessage })
+  server.js:5740:        }
+  server.js:5741:      : supportiveSceneUpdate;
+  server.js:5742:
+  server.js:5743:    const normalisedStageProgress = {
+> server.js:5744:      currentStageIndex: safeStageIndex,
+> server.js:5745:      currentStageCompleted: Boolean(stageAssessment.requiredBehavioursCompleted && stageAssessment.conce
+ptRelevantExpressionFound),
+  server.js:5746:      conclusionReached: Boolean(stageAssessment.conceptRelevantExpressionFound && stageAssessment.eviden
+ceUsedInExplanation),
+> server.js:5747:      shouldAdvance: canAdvance,
+> server.js:5748:      nextStageIndex: boundedNextStageIndex,
+  server.js:5749:      isFinalStage: routeDecision.isFinalStage,
+  server.js:5750:      sessionStatus: routeDecision.sessionStatus,
+  server.js:5751:      experimentCompleted: routeDecision.nextNode === "ReportGenerator",
+  server.js:5752:      reportGenerated: false,
+  server.js:5753:      evidence: stageAssessment.reasoning || stageAssessment.missingReason || (canAdvance
+  server.js:5754:        ? "模型判断学生已完成当前阶段要求，可以进入下一阶段。"
+  server.js:5755:        : "模型判断学生仍需在当前阶段补充实验行为、证据或概念表达。")
+  server.js:5756:    };
+  server.js:5890:
+  server.js:5891:    saveLog(sessionId, {
+  server.js:5892:      role: "student",
+  server.js:5893:      content: studentMessage,
+  server.js:5894:      labState,
+> server.js:5895:      currentStageIndex: safeStageIndex,
+  server.js:5896:      currentStageName: currentStage?.stageName || currentStage?.title || tutorState.route.currentStageNa
+me,
+  server.js:5897:      tutorStateSnapshot: {
+  server.js:5898:        controller: tutorState.controller,
+  server.js:5899:        task: tutorState.task,
+  server.js:5900:        concept: tutorState.concept,
+  server.js:5901:        allowedActions: tutorState.controller?.allowedActions || tutorState.lab.allowedActions,
+  server.js:5902:        activeMaterialIds: tutorState.lab.activeMaterialIds,
+  server.js:5903:        materials: tutorState.materials,
+  server.js:5931:
+  server.js:5932:    return { statusCode: 200, body: {
+  server.js:5933:      ok: true,
+  server.js:5934:      source: parsed ? "openai-chat-completions" : "fallback-parse",
+  server.js:5935:      roadmap,
+> server.js:5936:      currentStageIndex: normalisedStageProgress.nextStageIndex,
+  server.js:5937:      sessionStatus: sessionStatusForResponse,
+  server.js:5938:      finalReportReady: Boolean(experimentReport),
+  server.js:5939:      exportReady: Boolean(experimentReport),
+  server.js:5940:      experimentReport,
+  server.js:5941:      report: experimentReport,
+  server.js:5942:      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse }
+),
+  server.js:5943:      debug: {
+  server.js:5944:        model: MODEL,
+  server.js:5973:      },
+  server.js:5974:      ...result
+  server.js:5975:    } };
+  server.js:5976:  } catch (error) {
+  server.js:5977:    console.error("[tutor error]", error);
+> server.js:5978:    const fallback = fallbackTutorReply({ studentMessage, roadmap, currentStageIndex: safeStageIndex, lab
+State });
+  server.js:5979:    return { statusCode: 500, body: { ok: false, error: "Failed to call AI tutor.", detail: error.message
+, fallback } };
+  server.js:5980:  }
+  server.js:5981:
+  server.js:5982:}
+  server.js:5983:
+  server.js:5984:
+  server.js:5985:setLegacyTutorLogic(runLegacyTutorLogicImplementation);
+  server.js:5986:
+  server.js:5996:}
+  server.js:5997:
+  server.js:5998:app.post("/api/tutor", async (req, res) => {
+  server.js:5999:  const incoming = req.body || {};
+  server.js:6000:  const sessionId = incoming.sessionId || "default";
+> server.js:6001:  const routeState = resolveSessionRoute(sessionId, incoming.roadmap || [], incoming.currentStageIndex ||
+ 0, {
+  server.js:6002:    reset: incoming.studentMessage === "__OPENING__"
+  server.js:6003:  });
+  server.js:6004:  const teacherIntervention = getActiveTeacherIntervention(sessionId);
+  server.js:6005:  const request = {
+  server.js:6006:    ...incoming,
+  server.js:6007:    roadmap: routeState.revisions.length ? routeState.activeRoadmap : (incoming.roadmap || routeState.act
+iveRoadmap),
+  server.js:6008:    routeVersion: routeState.routeVersion,
+  server.js:6009:    teacherIntervention
+  server.js:6011:
+  server.js:6012:  const finalizeBody = (body = {}) => {
+  server.js:6013:    let nextBody = { ...body };
+  server.js:6014:    // Only an explicit teacher hold may pause a stage. With no intervention, the original
+  server.js:6015:    // stageProgress object is returned untouched.
+> server.js:6016:    if (teacherIntervention?.holdStage === true && nextBody.stageProgress?.shouldAdvance === true) {
+  server.js:6017:      nextBody = {
+  server.js:6018:        ...nextBody,
+  server.js:6019:        stageProgress: {
+  server.js:6020:          ...nextBody.stageProgress,
+> server.js:6021:          shouldAdvance: false,
+> server.js:6022:          nextStageIndex: incoming.currentStageIndex || 0,
+  server.js:6023:          evidence: `${nextBody.stageProgress.evidence || ""}；教师本轮明确要求暂时停留当前阶段。`
+  server.js:6024:        }
+  server.js:6025:      };
+  server.js:6026:    }
+> server.js:6027:    const committedIndex = nextBody.stageProgress?.shouldAdvance
+> server.js:6028:      ? nextBody.stageProgress.nextStageIndex
+> server.js:6029:      : (incoming.currentStageIndex || 0);
+  server.js:6030:    const updatedRoute = updateSessionRoutePosition(sessionId, committedIndex) || routeState;
+  server.js:6031:    if (teacherIntervention && incoming.studentMessage !== "__OPENING__") consumeTeacherIntervention(sess
+ionId);
+  server.js:6032:    return {
+  server.js:6033:      ...nextBody,
+  server.js:6034:      roadmap: updatedRoute.activeRoadmap,
+  server.js:6035:      routeVersion: updatedRoute.routeVersion,
+  server.js:6036:      teacherIntervention: getActiveTeacherIntervention(sessionId),
+  server.js:6037:      finalEvaluation: nextBody.finalEvaluation || getFinalEvaluation(sessionId)
+  tutor_state.js:706:    showProbeObject: labState.showProbeObject === true,
+  tutor_state.js:707:    predictionMode: labState.predictionMode === true
+  tutor_state.js:708:  };
+  tutor_state.js:709:}
+  tutor_state.js:710:
+> tutor_state.js:711:function buildControllerState({ currentStageIndex, task, labState, activeMaterials, materialPlan, cur
+rentStage }) {
+  tutor_state.js:712:  const activeMaterialIds = activeMaterials.map((material) => String(material.id || material.name));
+  tutor_state.js:713:  const activeMaterialNames = activeMaterials.map((material) => canonicalMaterialName(material.name |
+| material.id));
+  tutor_state.js:714:  const requiredButNotActive = materialPlan.requiredMaterialIds.filter((id) => !activeMaterialIds.inc
+ludes(id));
+  tutor_state.js:715:  const sceneFlags = sceneFlagSummary(labState);
+  tutor_state.js:716:  const allowedActions = extractAllowedActions(currentStage, labState, activeMaterials, materialPlan)
+;
+  tutor_state.js:717:  const allowedMaterialOperations = activeMaterials.map((material) => ({
+  tutor_state.js:718:    id: material.id,
+  tutor_state.js:719:    name: material.name,
+  tutor_state.js:735:  ];
+  tutor_state.js:736:
+  tutor_state.js:737:  return {
+  tutor_state.js:738:    schemaVersion: "tutor_controller_v1",
+  tutor_state.js:739:    graphNode: "tutor_dialogue",
+> tutor_state.js:740:    currentStageIndex,
+  tutor_state.js:741:    currentTask: {
+  tutor_state.js:742:      taskId: task.taskId,
+  tutor_state.js:743:      taskNumber: task.taskNumber,
+  tutor_state.js:744:      title: task.title
+  tutor_state.js:745:    },
+  tutor_state.js:746:    activeMaterials: allowedMaterialOperations,
+  tutor_state.js:747:    activeMaterialIds,
+  tutor_state.js:748:    activeMaterialNames,
+  tutor_state.js:789:    if (predicate(item)) return item;
+  tutor_state.js:790:  }
+  tutor_state.js:791:  return null;
+  tutor_state.js:792:}
+  tutor_state.js:793:
+> tutor_state.js:794:function estimateFailedAttempts(logs = [], currentStageIndex = 0) {
+  tutor_state.js:795:  if (!Array.isArray(logs)) return 0;
+  tutor_state.js:796:  let count = 0;
+  tutor_state.js:797:  for (let i = logs.length - 1; i >= 0; i -= 1) {
+  tutor_state.js:798:    const item = logs[i];
+  tutor_state.js:799:    if (item?.role !== "student") continue;
+> tutor_state.js:800:    if (Number(item.currentStageIndex) !== Number(currentStageIndex)) break;
+  tutor_state.js:801:    if (/不知道|不清楚|不会|没看出来|不知道怎么说|不知道为什么/.test(String(item.content || ""))) count += 1;
+  tutor_state.js:802:    else break;
+  tutor_state.js:803:  }
+  tutor_state.js:804:  return count;
+  tutor_state.js:805:}
+  tutor_state.js:806:
+  tutor_state.js:807:export function buildTutorState(body = {}, logs = []) {
+  tutor_state.js:808:  const roadmap = Array.isArray(body.roadmap) ? body.roadmap : [];
+> tutor_state.js:809:  const currentStageIndex = clampIndex(body.currentStageIndex, roadmap.length);
+> tutor_state.js:810:  const currentStage = roadmap[currentStageIndex] || {};
+  tutor_state.js:811:  const conceptPackage = body.conceptPackage || {};
+  tutor_state.js:812:  const conceptStrategy = body.conceptStrategy || body.confirmedConceptStrategy || conceptPackage.raw
+Strategy || {};
+  tutor_state.js:813:  const labState = body.labState || {};
+  tutor_state.js:814:  const phenomenonFeedback = computeExperimentPhenomena(labState);
+  tutor_state.js:815:  labState.phenomenonFeedback = phenomenonFeedback;
+  tutor_state.js:816:  const baseMaterialRegistry = extractMaterialRegistry(body, labState, conceptStrategy);
+> tutor_state.js:817:  const materialPlan = buildStageMaterialPlan(currentStage, currentStageIndex, conceptStrategy, conce
+ptPackage, baseMaterialRegistry);
+> tutor_state.js:818:  const task = normalizeTask(currentStage, currentStageIndex, materialPlan.sourceTasks);
+  tutor_state.js:819:  const activeMaterials = extractActiveMaterials(labState, materialPlan.materialRegistry, materialPla
+n.requiredMaterialIds);
+  tutor_state.js:820:  const targetConcepts = extractTargetConcepts(currentStage, conceptStrategy, conceptPackage, materia
+lPlan.sourceTasks);
+  tutor_state.js:821:  const previousStudentMessages = extractStudentMessages(body.dialogueHistory);
+  tutor_state.js:822:  const lastDiagnosisLog = latestFromLogs(logs, (item) => item?.diagnosis);
+  tutor_state.js:823:  const taskMaterialBindings = buildTaskMaterialBindings(materialPlan.conceptTasks, materialPlan.mate
+rialRegistry);
+  tutor_state.js:824:  const activeMaterialIds = activeMaterials.map((material) => String(material.id || material.name));
+  tutor_state.js:825:  const requiredButNotActive = materialPlan.requiredMaterialIds.filter((id) => !activeMaterialIds.inc
+ludes(id));
+  tutor_state.js:826:  const allowedActions = extractAllowedActions(currentStage, labState, activeMaterials, materialPlan)
+;
+  tutor_state.js:827:  const controller = buildControllerState({
+> tutor_state.js:828:    currentStageIndex,
+  tutor_state.js:829:    task,
+  tutor_state.js:830:    labState,
+  tutor_state.js:831:    activeMaterials,
+  tutor_state.js:832:    materialPlan,
+  tutor_state.js:833:    currentStage
+  tutor_state.js:834:  });
+  tutor_state.js:835:
+  tutor_state.js:836:  return {
+  tutor_state.js:840:      turnIndex: Array.isArray(logs) ? logs.length : 0,
+  tutor_state.js:841:      status: body.sessionStatus || "in_progress"
+  tutor_state.js:842:    },
+  tutor_state.js:843:    route: {
+  tutor_state.js:844:      roadmapLength: roadmap.length,
+> tutor_state.js:845:      currentStageIndex,
+> tutor_state.js:846:      isFinalStage: roadmap.length > 0 && currentStageIndex >= roadmap.length - 1,
+  tutor_state.js:847:      sessionStatus: body.sessionStatus || "in_progress",
+> tutor_state.js:848:      currentStageName: firstString(currentStage.stageName, currentStage.title, `任务${currentStageInde
+x + 1}`),
+  tutor_state.js:849:      sourceTaskIds: task.sourceTaskIds
+  tutor_state.js:850:    },
+  tutor_state.js:851:    task: {
+  tutor_state.js:852:      ...task,
+  tutor_state.js:853:      requiredMaterials: materialPlan.requiredMaterialIds,
+  tutor_state.js:854:      sourceTaskTitles: materialPlan.sourceTasks.map((sourceTask) => sourceTask.taskTitle).filter(Boo
+lean)
+  tutor_state.js:855:    },
+  tutor_state.js:856:    concept: {
+  tutor_state.js:894:    },
+  tutor_state.js:895:    learner: {
+  tutor_state.js:896:      studentMessage: body.studentMessage || "",
+  tutor_state.js:897:      dialogueHistory: Array.isArray(body.dialogueHistory) ? body.dialogueHistory.slice(-12) : [],
+  tutor_state.js:898:      previousStudentMessages: previousStudentMessages.slice(-6),
+> tutor_state.js:899:      failedAttempts: estimateFailedAttempts(logs, currentStageIndex),
+  tutor_state.js:900:      lastDiagnosis: lastDiagnosisLog?.diagnosis || null,
+  tutor_state.js:901:      memory: body.learnerMemory && typeof body.learnerMemory === "object" ? body.learnerMemory : {},
+  tutor_state.js:902:      memoryPurpose: "供 AI 导师判断学生已完成行为、已观察证据、已表达概念和已回答问题，避免重复追问。"
+  tutor_state.js:903:    },
+  tutor_state.js:904:    control: {
+> tutor_state.js:905:      scaffoldLevel: estimateFailedAttempts(logs, currentStageIndex) >= 2 ? 2 : 1,
+  tutor_state.js:906:      tutorMove: "",
+  tutor_state.js:907:      canAdvance: false,
+  tutor_state.js:908:      sessionStatus: body.sessionStatus || "in_progress"
+  tutor_state.js:909:    },
+  tutor_state.js:910:    output: {
+  tutor_state.js:911:      reply: "",
+  tutor_state.js:912:      sceneUpdate: {},
+  tutor_state.js:913:      stageProgress: null,
+
+
+

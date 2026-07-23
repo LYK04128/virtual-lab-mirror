@@ -1,0 +1,70 @@
+﻿C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2550: window.__labSessionStatus = window.__labSessionStatus || "in_progress";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2578: window.exportExperimentReport = function(){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2604: window.renderExperimentReport = function(report){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2647: if(data && data.sessionStatus){ window.__labSessionStatus = data.sessionStatus; }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2649: window.__latestExperimentReport = data.experimentReport;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2652: if(data && data.sessionStatus === "completed"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2695: window.__labSessionStatus = "in_progress";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:2716: if(window.__labSessionStatus === "completed"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3131: return Boolean(data?.reportState?.ready || data?.exportReady || data?.finalReportReady || data?.sessionStatus==="completed" || normalizeReportFromResponse(data));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3156: window.exportExperimentReport=function(format="html"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3171: const prevRenderReport=typeof renderExperimentReport==="function"?renderExperimentReport:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3172: renderExperimentReport=function(report){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3173: window.__latestExperimentReport=report||window.__latestExperimentReport;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3190: window.__latestExperimentReport=report;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_lab.html:3193: window.__labSessionStatus=data?.sessionStatus || "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1850: window.__labSessionStatus = window.__labSessionStatus || "in_progress";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1878: window.exportExperimentReport = function(){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1904: window.renderExperimentReport = function(report){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1947: if(data && data.sessionStatus){ window.__labSessionStatus = data.sessionStatus; }
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1949: window.__latestExperimentReport = data.experimentReport;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1952: if(data && data.sessionStatus === "completed"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:1995: window.__labSessionStatus = "in_progress";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2016: if(window.__labSessionStatus === "completed"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2451: return Boolean(data?.reportState?.ready || data?.exportReady || data?.finalReportReady || data?.sessionStatus==="completed" || normalizeReportFromResponse(data));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2476: window.exportExperimentReport=function(format="html"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2491: const prevRenderReport=typeof renderExperimentReport==="function"?renderExperimentReport:null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2492: renderExperimentReport=function(report){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2493: window.__latestExperimentReport=report||window.__latestExperimentReport;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2510: window.__latestExperimentReport=report;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2513: window.__labSessionStatus=data?.sessionStatus || "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2552: if(!data) return window.__labExperimentCompleted === true || window.__labSessionStatus === "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2555: data.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2559: progress.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2560: progress.experimentCompleted === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2561: progress.reportGenerated === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2570: window.markExperimentCompleted = function(data = {}){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2573: window.__labExperimentCompleted = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2574: window.__labSessionStatus = "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2575: window.__latestExperimentReport = fcReport(data) || window.__latestExperimentReport || null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\mirror_scripts.js:2591: if(window.__latestExperimentReport && typeof renderExperimentReport === "function"){
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4830: function buildReportState({ report = null, sessionStatus = "in_progress", formats = ["html", "json"] } = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4831: const ready = Boolean(report) || sessionStatus === "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4842: const sessionStatus = body?.sessionStatus || (report ? "completed" : "in_progress");
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:4843: const reportState = body?.reportState && typeof body.reportState === "object"
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5291: sessionStatus: requestedSessionStatus = null,
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5300: const storedSessionStatus = sessionStatuses.get(sessionId) || "in_progress";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5301: const currentSessionStatus = requestedSessionStatus || storedSessionStatus;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5302: if (currentSessionStatus === "completed" && studentMessage !== "__OPENING__") {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5791: let experimentReport = null;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5811: experimentReport = await generateExperimentReportNode({
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5823: experimentReport = {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5830: normalisedStageProgress.sessionStatus = "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5831: normalisedStageProgress.experimentCompleted = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5832: normalisedStageProgress.reportGenerated = true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\session_control_ui.js:80: if(data?.finalEvaluation)renderEvaluation(data.finalEvaluation,Boolean(data?.reportState?.ready||data?.finalReportReady||data?.exportReady||data?.sessionStatus==='completed'));
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\stage_resource_lifecycle.js:156: const completed = data?.sessionStatus === "completed" || data?.stageProgress?.experimentCompleted === true;
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionFinalizerNode.js:25: function buildReportState({ report = null, sessionStatus = "in_progress", formats = ["html", "json"] } = {}) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionFinalizerNode.js:26: const ready = Boolean(report) || sessionStatus === "completed";
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionFinalizerNode.js:37: body.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionFinalizerNode.js:73: const reportState = {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionFinalizerNode.js:75: ...(body.reportState && typeof body.reportState === "object" ? body.reportState : {}),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionGuardNode.js:15: body.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionGuardNode.js:16: body.stageProgress?.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\completionGuardNode.js:17: body.stageProgress?.experimentCompleted === true ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\dialogueConstraintGuardNode.js:50: body.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:16: if (cleaned.remainingConfusions && Array.isArray(cleaned.remainingConfusions) && (cleaned.sessionStatus === "completed" || cleaned.teacherFeedback?.includes("完成"))) {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:65: body.sessionStatus === "completed" ||
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:70: const reportState = {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\graph\nodes\responseNormalizerNode.js:71: ...(body.reportState && typeof body.reportState === "object" ? body.reportState : {}),
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\tests\stageAuthority.test.mjs:27: const reportPos=server.indexOf('experimentReport = await generateExperimentReportNode',evaluationPos);

@@ -1,0 +1,422 @@
+﻿
+  mirror_lab.html:658:<div class="app"><header class="topbar"><h1>🪞 平面镜实验平台</h1><div class="top-actions"><div id="task-te
+xt">拖动物体，观察镜中像的位置变化。</div><button onclick="openRoadmapModal()">查看 / 修改路线</button></div></header><main class="lab"><div id=
+"p5-holder"></div><div class="info"><div>物距：<span id="object-distance">--</span></div><div>像距：<span id="image-distance">--
+</span></div><div>高度：<span id="object-height">--</span></div></div><div class="mode-hint">学生可以拖动真实物体。AI 导师会参考科学思维训练路线，但只有学
+生完成当前思维任务后才推进下一步。</div></main><aside class="side"><div class="panel"><h2>AI 导师对话框</h2><p>AI 导师会参考科学思维训练路线推进对话；每一步推进需要学生完成当
+前思维任务。</p></div><div id="roadmap-panel"></div><div class="chat-placeholder" id="chat-list"></div><div class="input-row"><i
+nput id="student-input" placeholder="输入你的观察、想法或问题..." /><button id="send-btn" onclick="sendStudentMessage()">发送</button></
+div><div class="panel"><h2>师生对话记录</h2><p>记录学生回答、导师追问、路线阶段和必要的环境辅助。</p></div><div id="dialog-log"></div></aside></div>
+  mirror_lab.html:659:<div class="modal-mask" id="roadmap-modal"><div class="modal"><div class="modal-header"><h2 style="m
+argin:0;color:#e0f2fe;">科学思维训练路线</h2><button onclick="closeRoadmapModal()">关闭</button></div><div class="modal-action-row">
+<button class="primary" onclick="saveRoadmap()">保存路线</button><button class="secondary" type="button" onclick="openTextEdit
+Modal()">修改文本内容</button><button class="secondary" type="button" onclick="openSkillReferenceModal()">参考所有思维技能</button><butt
+on class="secondary" type="button" onclick="openVisualReferenceModal()">查看实验示意图</button></div><div class="modal-body"><div
+ class="modal-left"><p class="small">最终逻辑图</p><div id="diagram-view" class="diagram"></div></div><div class="modal-right">
+<p class="small">左侧逻辑图是 AI 导师参考的最终路线。点击下方按钮可打开与逻辑图一致的文本进行修改。</p><div id="route-summary-panel" class="route-summary-panel">
+</div>
+  mirror_lab.html:660:</div></div><div class="modal-footer"><span class="small" id="modal-status">修改后请点击保存。</span><div><bu
+tton class="primary" onclick="saveTeacherText()">保存并更新路线图</button></div></div></div></div>
+  mirror_lab.html:661:<script>
+> mirror_lab.html:662:const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadm
+apTeacherText",STAGE_KEY="currentStageIndex",API_BASE=(localStorage.getItem("API_BASE") || window.location.origin || "http
+://localhost:3000").replace(/\/$/,""),SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialo
+gueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE
+_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=
+localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectD
+istance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:
+false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+  mirror_lab.html:663:function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_eli
+citation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。
+",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id
+:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inqui
+ryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变
+化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构"
+,dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体
+和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowed
+SceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:
+"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换
+位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allow
+edSceneUpdates:["showRay"]}]}
+  mirror_lab.html:664:function normalizeRouteForLab(list){
+  mirror_lab.html:665:  return (list || []).map((s,i)=>({
+  mirror_lab.html:666:    id:s.id || `step_${i+1}`,
+  mirror_lab.html:667:    title:s.title || s.stageName || `步骤 ${i+1}`,
+  mirror_lab.html:668:    stageName:s.stageName || s.title || `步骤 ${i+1}`,
+  mirror_lab.html:669:    pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+  mirror_lab.html:694:  }catch{
+  mirror_lab.html:695:    return normalizeRouteForLab(defaultRoadmap());
+  mirror_lab.html:696:  }
+  mirror_lab.html:697:}
+> mirror_lab.html:698:function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线",
+showDistance:"距离测量",measurementMode:"A/B 双端点手动测距",showRuler:"A/B 距离尺",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}functio
+n roadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";co
+nst u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||"
+"}\n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}
+function persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,t
+eacherRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function 
+renderRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-we
+ight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任
+务并形成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex
+?"roadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="r
+oadmap-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=documen
+t.getElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}.
+ ${esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-s
+ize:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryR
+oadmap.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teac
+her-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").s
+tyle.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="n
+one"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",he
+aders:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teac
+herRoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoa
+dmap)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async func
+tion saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("te
+acher-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roa
+dmap`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previ
+ousRoadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiry
+Roadmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(curr
+entStageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-r
+oadmap-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem
+(TEXT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+  mirror_lab.html:699:function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,z
+one.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMessa
+ge()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.o
+bjectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(l
+ab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(im
+ageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(imageX
+,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke()
+;fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55,
+78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}function
+ drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.tab
+leY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,255
+);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-2
+8)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.object
+Y+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-l
+ab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,la
+b.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-la
+b.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)}
+ px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function 
+drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");e
+llipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y){
+push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-49
+,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDista
+nce(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mirr
+orX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Math
+.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mir
+rorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight(
+2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(C
+ENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x+
+8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验证
+物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(l
+ab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.ta
+bleY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);line
+(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,i
+mageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CEN
+TER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").t
+extContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Math
+.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)}
+ px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(lab
+.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.ro
+und(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.tableY
+-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.s
+howSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
+  mirror_lab.html:700:async function requestOpeningTutorMessage(){try{const response=await fetch(`${API_BASE}/api/tutor`,{
+method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPEN
+ING__",labState:getLabState(),dialogueHistory:[],roadmap:inquiryRoadmap,currentStageIndex:0})});const data=await response.
+json();if(data.ok&&data.reply){addTutorMessage(data.reply);applyBackendUpdate(data)}else addTutorMessage("你先观察一下镜子里的像。它看起来
+在哪里？")}catch{addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}}async function sendStudentMessage(){const input=document.getElementB
+yId("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();if(!text)return;addStudentMessage(tex
+t);input.value="";btn.disabled=true;btn.textContent="等待";try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"P
+OST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:text,labState:ge
+tLabState(),dialogueHistory,roadmap:inquiryRoadmap,currentStageIndex})});const data=await response.json();console.log("AI 
+tutor response:",data);if(!response.ok||!data.ok){addTutorMessage(data.fallback?.reply||"我暂时连接不上导师服务。");return}addTutorMes
+sage(data.reply);applyBackendUpdate(data);if(data.stageProgress?.evidence)addLogEntry("系统",`阶段判断：${data.stageProgress.evid
+ence}`)}catch(e){console.error(e);addTutorMessage("我暂时连接不上后端服务。请确认后端已经运行在 http://localhost:3000。")}finally{btn.disabled=fa
+lse;btn.textContent="发送"}}function applyBackendUpdate(data){
+  mirror_lab.html:701:  if(data.stageProgress){
+> mirror_lab.html:702:    if(data.stageProgress.shouldAdvance){
+> mirror_lab.html:703:      currentStageIndex=Number(data.stageProgress.nextStageIndex??currentStageIndex);
+> mirror_lab.html:704:      currentStageIndex=Math.max(0,Math.min(currentStageIndex,inquiryRoadmap.length-1));
+  mirror_lab.html:705:      persistRoadmap();
+  mirror_lab.html:706:      renderRoadmap();
+  mirror_lab.html:707:      addLogEntry("系统",`阶段推进：${data.stageProgress.evidence||"学生已完成当前阶段并形成结论。"}`);
+  mirror_lab.html:708:    }else if(data.stageProgress.evidence){
+  mirror_lab.html:709:      addLogEntry("系统",`阶段保持：${data.stageProgress.evidence}`);
+  mirror_lab.html:710:    }
+  mirror_lab.html:711:  }
+  mirror_lab.html:1189:}
+  mirror_lab.html:1190:
+  mirror_lab.html:1191:function forceCanonicalRoute(){
+  mirror_lab.html:1192:  window.inquiryRoadmap = readCanonicalRoadmap();
+> mirror_lab.html:1193:  window.currentStageIndex = Math.max(0, Math.min(Number(localStorage.getItem(window.ROUTE_KEYS.sta
+ge)||"0")||0, window.inquiryRoadmap.length-1));
+  mirror_lab.html:1194:  localStorage.setItem(window.ROUTE_KEYS.stage, String(window.currentStageIndex));
+  mirror_lab.html:1195:  return window.inquiryRoadmap;
+  mirror_lab.html:1196:}
+  mirror_lab.html:1197:
+  mirror_lab.html:1198:function stageNameForDisplay(s,i){
+  mirror_lab.html:1199:  return s.pedagogicalMove || s.mechanismReference || s.title || s.stageName || `步骤 ${i+1}`;
+  mirror_lab.html:1200:}
+  mirror_lab.html:1357:
+  mirror_lab.html:1358:/* override right sidebar to avoid covering chat */
+  mirror_lab.html:1359:renderRoadmap=function(){
+  mirror_lab.html:1360:  window.inquiryRoadmap=labGetSavedRoute();
+> mirror_lab.html:1361:  window.currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem("currentStageIndex")||wi
+ndow.currentStageIndex||0)||0,window.inquiryRoadmap.length-1));
+  mirror_lab.html:1362:  const panel=document.getElementById("roadmap-panel");
+  mirror_lab.html:1363:  if(!panel)return;
+  mirror_lab.html:1364:  panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div>
+  mirror_lab.html:1365:  <div style="color:#94a3b8;margin-bottom:8px;font-size:12px;">当前实验使用首页保存的同一条路线。完整内容请点右上角“查看 / 修改路线
+”。</div>`+
+  mirror_lab.html:1366:  window.inquiryRoadmap.map((s,i)=>{
+  mirror_lab.html:1367:    const cls=i<window.currentStageIndex?"roadmap-done":i===window.currentStageIndex?"roadmap-curre
+nt":"roadmap-future";
+  mirror_lab.html:1368:    const mark=i<window.currentStageIndex?"✓":i===window.currentStageIndex?"→":"○";
+  mirror_lab.html:1430:
+  mirror_lab.html:1431:/* tutor requests always use saved route */
+  mirror_lab.html:1432:requestOpeningTutorMessage=async function(){
+  mirror_lab.html:1433:  window.inquiryRoadmap=labGetSavedRoute();
+> mirror_lab.html:1434:  window.currentStageIndex=0;
+  mirror_lab.html:1435:  localStorage.setItem("currentStageIndex","0");
+  mirror_lab.html:1436:  renderRoadmap();
+  mirror_lab.html:1437:  try{
+  mirror_lab.html:1438:    const response=await fetch(`${API_BASE}/api/tutor`,{
+  mirror_lab.html:1439:      method:"POST",
+  mirror_lab.html:1440:      headers:{"Content-Type":"application/json"},
+  mirror_lab.html:1441:      body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPENING__",labState:getLabState()
+,dialogueHistory:[],roadmap:window.inquiryRoadmap,currentStageIndex:0})
+  mirror_lab.html:1720:
+  mirror_lab.html:1721:  // Final override: tutor calls now receive concept strategy + material config.
+  mirror_lab.html:1722:  requestOpeningTutorMessage = async function(){
+  mirror_lab.html:1723:    window.inquiryRoadmap = typeof labGetSavedRoute === "function" ? labGetSavedRoute() : (window.i
+nquiryRoadmap || []);
+> mirror_lab.html:1724:    window.currentStageIndex = 0;
+  mirror_lab.html:1725:    localStorage.setItem("currentStageIndex","0");
+  mirror_lab.html:1726:    if(typeof renderRoadmap === "function") renderRoadmap();
+  mirror_lab.html:1727:    try{
+  mirror_lab.html:1728:      const response = await fetch(`${API_BASE}/api/tutor`,{
+  mirror_lab.html:1729:        method:"POST",
+  mirror_lab.html:1730:        headers:{"Content-Type":"application/json"},
+  mirror_lab.html:1731:        body:JSON.stringify(tutorPayloadBase("__OPENING__", []))
+  mirror_lab.html:2693:
+  mirror_lab.html:2694:  requestOpeningTutorMessage = async function(){
+  mirror_lab.html:2695:    window.__labSessionStatus = "in_progress";
+  mirror_lab.html:2696:    window.inquiryRoadmap = lgRoute();
+> mirror_lab.html:2697:    window.currentStageIndex = 0;
+  mirror_lab.html:2698:    localStorage.setItem("currentStageIndex", "0");
+  mirror_lab.html:2699:    if(typeof renderRoadmap === "function") renderRoadmap();
+  mirror_lab.html:2700:    try{
+  mirror_lab.html:2701:      const response = await fetch(`${API_BASE}/api/tutor`,{
+  mirror_lab.html:2702:        method:"POST",
+  mirror_lab.html:2703:        headers:{"Content-Type":"application/json"},
+  mirror_lab.html:2704:        body:JSON.stringify(lgPayload("__OPENING__", []))
+  mirror_scripts.js:1:
+  mirror_scripts.js:2:
+> mirror_scripts.js:3:const STORAGE_KEY="ai_science_mirror_lab_config",ROADMAP_KEY="inquiryRoadmap",TEXT_KEY="inquiryRoadm
+apTeacherText",STAGE_KEY="currentStageIndex",API_BASE=(localStorage.getItem("API_BASE") || window.location.origin || "http
+://localhost:3000").replace(/\/$/,""),SESSION_ID=`mirror_${Date.now()}_${Math.random().toString(16).slice(2,8)}`;let dialo
+gueHistory=[];let inquiryRoadmap=loadRoadmap();let currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem(STAGE
+_KEY)||"0")||0,inquiryRoadmap.length-1));localStorage.setItem(STAGE_KEY,String(currentStageIndex));let teacherRoadmapText=
+localStorage.getItem(TEXT_KEY)||roadmapToLocalText(inquiryRoadmap);let lab={mirrorX:0,tableY:0,objectX:0,objectY:0,objectD
+istance:240,dragging:false,dragOffsetX:0,dragOffsetY:0,wasDragging:false,showDistance:false,showRay:false,showProbeObject:
+false,showSymmetryLine:false,predictionMode:false,promptOverlay:""};
+  mirror_scripts.js:4:function defaultRoadmap(){return[{id:"stage_1",stageName:"第一阶段：观察与提出问题",dialogueMove:"phenomenon_eli
+citation",thinkingGoal:"引导学生观察镜中像的位置、可见性和不可触碰性，提出‘镜中的像到底在哪里’的问题。",inquiryTask:"学生先自由拖动物体，描述镜中像看起来在哪里、是否像真实物体一样存在，并说出自己的疑问。
+",starterPrompt:"你先观察一下镜子里的像，它看起来在哪里？",completionEvidence:["学生能描述镜中像的位置","学生意识到镜中像看得见但不能直接触碰"],allowedSceneUpdates:[]},{id
+:"stage_2",stageName:"第二阶段：预测与观察变化",dialogueMove:"prediction_prompt",thinkingGoal:"引导学生在继续操作前作出预测，并通过移动物体观察像是否同步变化。",inqui
+ryTask:"学生预测物体向前、向后、上下移动时镜中像会怎样变化，再通过拖动物体观察预测是否成立。",starterPrompt:"如果你移动真实物体，镜子里的像会怎样变化？",completionEvidence:["学生能提出关于像如何变
+化的预测","学生观察到物体移动时像也随之变化"],allowedSceneUpdates:["predictionMode","promptOverlay"]},{id:"stage_3",stageName:"第三阶段：证据验证与规律建构"
+,dialogueMove:"evidence_prompt",thinkingGoal:"引导学生用证据验证物体和像关于镜面对称、物距等于像距、像与物大小相等。",inquiryTask:"学生通过比较距离、观察对称辅助线或验证物体，说明物体
+和像之间的空间关系，并尝试总结规律。",starterPrompt:"你可以怎样证明物体和像到镜子的距离是否一样？",completionEvidence:["学生提出测量或比较物距和像距","学生能说出像和物体关于镜面对称"],allowed
+SceneUpdates:["showSymmetryLine","showDistance","showProbeObject"]},{id:"stage_4",stageName:"第四阶段：解释机制与迁移应用",dialogueMove:
+"mechanism_linking",thinkingGoal:"引导学生把观察到的规律与光的反射和人眼判断像的位置联系起来，并迁移到新情境。",inquiryTask:"学生解释为什么镜中像看得见但碰不到，为什么像看起来在镜后，并尝试判断换
+位置或换物体时规律是否仍成立。",starterPrompt:"为什么我们能看到镜中的像，却不能真正碰到它？",completionEvidence:["学生提到光从物体经镜面反射进入眼睛","学生能解释像为什么看起来在镜子后面"],allow
+edSceneUpdates:["showRay"]}]}
+  mirror_scripts.js:5:function normalizeRouteForLab(list){
+  mirror_scripts.js:6:  return (list || []).map((s,i)=>({
+  mirror_scripts.js:7:    id:s.id || `step_${i+1}`,
+  mirror_scripts.js:8:    title:s.title || s.stageName || `步骤 ${i+1}`,
+  mirror_scripts.js:9:    stageName:s.stageName || s.title || `步骤 ${i+1}`,
+  mirror_scripts.js:10:    pedagogicalMove:s.pedagogicalMove || s.mechanismReference || s.dialogueMove || "",
+  mirror_scripts.js:35:  }catch{
+  mirror_scripts.js:36:    return normalizeRouteForLab(defaultRoadmap());
+  mirror_scripts.js:37:  }
+  mirror_scripts.js:38:}
+> mirror_scripts.js:39:function supportName(k){return{predictionMode:"预测提示",promptOverlay:"屏幕提示语",showSymmetryLine:"对称辅助线"
+,showDistance:"距离测量",measurementMode:"距离读数测量",showRuler:"距离读数测量工具",showProbeObject:"验证物体",showRay:"光路提示"}[k]||k}function r
+oadmapToLocalText(list){return list.map((s)=>{const e=(s.completionEvidence||[]).map(x=>`- ${x}`).join("\n")||"- 暂无";const
+ u=(s.allowedSceneUpdates||[]).map(supportName).join("、")||"无";return `${s.stageName}\n对话推进机制：${s.mechanismReference||""}\
+n探究任务：${s.inquiryTask||""}\n教学目标：${s.thinkingGoal}\n建议引导语：${s.starterPrompt}\n完成标志：\n${e}\n可用实验辅助：${u}`}).join("\n\n")}fun
+ction persistRoadmap(){localStorage.setItem(ROADMAP_KEY,JSON.stringify(inquiryRoadmap));localStorage.setItem(TEXT_KEY,teac
+herRoadmapText||roadmapToLocalText(inquiryRoadmap));localStorage.setItem(STAGE_KEY,String(currentStageIndex))}function ren
+derRoadmap(){const panel=document.getElementById("roadmap-panel");if(!panel)return;panel.innerHTML=`<div style="font-weigh
+t:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div><div style="color:#94a3b8;margin-bottom:8px;">实验从第一阶段开始。只有学生完成当前任务并形
+成结论后，系统才会建议进入下一阶段。</div>`+inquiryRoadmap.map((s,i)=>{const cls=i<currentStageIndex?"roadmap-done":i===currentStageIndex?"r
+oadmap-current":"roadmap-future";const mark=i<currentStageIndex?"✓":i===currentStageIndex?"→":"○";return `<div class="road
+map-item ${cls}">${mark} ${esc(s.stageName||("阶段"+(i+1)))}</div>`}).join("")}function renderDiagram(){const box=document.g
+etElementById("diagram-view");if(!box)return;box.innerHTML=inquiryRoadmap.map((s,i)=>`<div class="flow-node"><b>${i+1}. ${
+esc(s.stageName)}</b><div class="small">${esc(s.inquiryTask||s.thinkingGoal||"")}</div><div style="color:#a7f3d0;font-size
+:12px;margin-top:6px;">实验辅助：${esc((s.allowedSceneUpdates||[]).map(supportName).join("、")||"无")}</div></div>${i<inquiryRoad
+map.length-1?'<div class="flow-arrow">↓</div>':""}`).join("")}function openRoadmapModal(){document.getElementById("teacher
+-roadmap-text").value=teacherRoadmapText||roadmapToLocalText(inquiryRoadmap);document.getElementById("roadmap-modal").styl
+e.display="flex";renderDiagram()}function closeRoadmapModal(){document.getElementById("roadmap-modal").style.display="none
+"}async function refreshTextFromRoadmap(){try{const res=await fetch(`${API_BASE}/api/roadmap-to-text`,{method:"POST",heade
+rs:{"Content-Type":"application/json"},body:JSON.stringify({roadmap:inquiryRoadmap})});const data=await res.json();teacher
+RoadmapText=data.teacherText||roadmapToLocalText(inquiryRoadmap)}catch{teacherRoadmapText=roadmapToLocalText(inquiryRoadma
+p)}document.getElementById("teacher-roadmap-text").value=teacherRoadmapText;persistRoadmap();renderDiagram()}async functio
+n saveTeacherText(){const status=document.getElementById("modal-status");teacherRoadmapText=document.getElementById("teach
+er-roadmap-text").value.trim();status.textContent="正在同步为系统参数...";try{const res=await fetch(`${API_BASE}/api/text-to-roadma
+p`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({teacherText:teacherRoadmapText,previous
+Roadmap:inquiryRoadmap})});const data=await res.json();if(!res.ok||!data.ok)throw new Error(data.error||"转换失败");inquiryRoa
+dmap=data.roadmap||inquiryRoadmap;teacherRoadmapText=roadmapToLocalText(inquiryRoadmap);currentStageIndex=Math.min(current
+StageIndex,inquiryRoadmap.length-1);persistRoadmap();renderRoadmap();renderDiagram();document.getElementById("teacher-road
+map-text").value=teacherRoadmapText;status.textContent="已保存，并同步到系统路线参数。"}catch(e){console.error(e);localStorage.setItem(TE
+XT_KEY,teacherRoadmapText);status.textContent="文字已保存，但转换为系统参数失败。请检查后端或模型接口。"}}
+  mirror_scripts.js:40:function setup(){const zone=document.querySelector(".lab");const cvs=createCanvas(zone.clientWidth,
+zone.clientHeight);cvs.parent("p5-holder");textFont("PingFang SC");resetGeometry();renderRoadmap();requestOpeningTutorMess
+age()}function resetGeometry(){lab.mirrorX=width*.56;lab.tableY=height*.70;lab.objectX=lab.mirrorX-lab.objectDistance;lab.
+objectY=lab.tableY-78}function draw(){drawRoom();drawTable();const imageX=2*lab.mirrorX-lab.objectX,imageY=lab.objectY;if(
+lab.showRay)drawRays(imageX,imageY);if(lab.showSymmetryLine)drawSymmetry(imageX,imageY);if(lab.showDistance)drawDistance(i
+mageX,imageY);drawMirror();handleDrag();drawObject();drawImage(imageX,imageY);if(lab.showProbeObject)drawProbeObject(image
+X,imageY);if(lab.predictionMode)drawPredictionHint();updateInfo(imageX)}function drawRoom(){background(12,19,34);noStroke(
+);fill(18,28,48);rect(0,0,width,lab.tableY+48);fill(9,14,26);rect(0,lab.tableY+48,width,height-lab.tableY-48);stroke(42,55
+,78,105);for(let x=40;x<width;x+=90)line(x,0,x,lab.tableY+48);for(let y=50;y<lab.tableY+36;y+=70)line(0,y,width,y)}functio
+n drawTable(){noStroke();fill(87,58,36);rect(width*.08,lab.tableY-14,width*.84,24,12);fill(58,40,28);rect(width*.08,lab.ta
+bleY+8,width*.84,24,8)}function drawMirror(){const x=lab.mirrorX,top=lab.tableY-260,bottom=lab.tableY+14;stroke(180,220,25
+5);strokeWeight(8);line(x,top,x,bottom);noStroke();fill("#bfdbfe");textAlign(CENTER,CENTER);textSize(13);text("平面镜",x,top-
+28)}function handleDrag(){const over=mouseX>lab.objectX-26&&mouseX<lab.objectX+26&&mouseY>lab.objectY-88&&mouseY<lab.objec
+tY+58;if(mouseIsPressed&&over&&!lab.dragging){lab.dragging=true;lab.dragOffsetX=mouseX-lab.objectX;lab.dragOffsetY=mouseY-
+lab.objectY}if(mouseIsPressed&&lab.dragging){lab.wasDragging=true;lab.objectX=constrain(mouseX-lab.dragOffsetX,width*.12,l
+ab.mirrorX-80);lab.objectY=constrain(mouseY-lab.dragOffsetY,lab.tableY-255,lab.tableY-55);lab.objectDistance=lab.mirrorX-l
+ab.objectX}if(!mouseIsPressed){if(lab.dragging&&lab.wasDragging)addSystemLog(`学生移动了物体：物距约 ${Math.round(lab.objectDistance)
+} px，高度约 ${Math.round(lab.tableY-lab.objectY)} px。`,{showInChat:false});lab.dragging=false;lab.wasDragging=false}}function
+ drawObject(){push();translate(lab.objectX,lab.objectY);noStroke();fill("#f87171");rect(-14,-34,28,70,11);fill("#fecaca");
+ellipse(0,-49,26,30);fill("#e2e8f0");textAlign(CENTER,CENTER);textSize(12);text("真实物体",0,66);pop()}function drawImage(x,y)
+{push();translate(x,y);scale(-1,1);noStroke();fill(74,222,128,70);rect(-14,-34,28,70,11);fill(187,247,208,90);ellipse(0,-4
+9,26,30);pop();noStroke();fill(187,247,208,190);textAlign(CENTER,CENTER);textSize(12);text("镜中像",x,y+66)}function drawDist
+ance(imageX,imageY){const y=max(lab.objectY+82,lab.tableY-42);stroke("#facc15");strokeWeight(2);line(lab.objectX,y,lab.mir
+rorX,y);line(lab.mirrorX,y+26,imageX,y+26);noStroke();fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text(`物距 ${Mat
+h.round(lab.objectDistance)}`,(lab.objectX+lab.mirrorX)/2,y-18);text(`像距 ${Math.round(lab.objectDistance)}`,(imageX+lab.mi
+rrorX)/2,y+46)}function drawSymmetry(imageX,imageY){drawingContext.setLineDash([6,6]);stroke(167,139,250,180);strokeWeight
+(2);line(lab.objectX,lab.objectY-49,imageX,imageY-49);drawingContext.setLineDash([]);noStroke();fill("#ddd6fe");textAlign(
+CENTER,CENTER);textSize(12);text("物体与像关于镜面对称",lab.mirrorX,lab.objectY-66)}function drawProbeObject(x,y){push();translate(x
++8,y);noStroke();fill(250,204,21,185);rect(-14,-34,28,70,11);fill("#fde68a");textAlign(CENTER,CENTER);textSize(12);text("验
+证物体",0,66);pop()}function drawPredictionHint(){noStroke();fill(56,189,248,220);textAlign(CENTER,CENTER);textSize(13);text(
+lab.promptOverlay||"先预测：如果继续移动真实物体，镜中像会怎样变化？",width/2,34)}function drawRays(imageX,imageY){const eyeX=width*.84,eyeY=lab.t
+ableY-235,hitX=lab.mirrorX;strokeWeight(2);stroke(56,189,248,190);line(lab.objectX,lab.objectY-55,hitX,lab.objectY-55);lin
+e(hitX,lab.objectY-55,eyeX,eyeY);drawingContext.setLineDash([6,7]);stroke(74,222,128,130);line(hitX,lab.objectY-55,imageX,
+imageY-55);drawingContext.setLineDash([]);noStroke();fill("#cbd5e1");ellipse(eyeX,eyeY,28,28);fill("#e2e8f0");textAlign(CE
+NTER,CENTER);textSize(12);text("观察者",eyeX,eyeY+55)}function updateInfo(imageX){document.getElementById("object-distance").
+textContent=`${Math.round(lab.objectDistance)} px`;document.getElementById("image-distance").textContent=`${Math.round(Mat
+h.abs(imageX-lab.mirrorX))} px`;document.getElementById("object-height").textContent=`${Math.round(lab.tableY-lab.objectY)
+} px`}function getLabState(){const imageX=2*lab.mirrorX-lab.objectX;return{experiment:"plane_mirror",objectX:Math.round(la
+b.objectX),objectY:Math.round(lab.objectY),imageX:Math.round(imageX),mirrorX:Math.round(lab.mirrorX),objectDistance:Math.r
+ound(lab.objectDistance),imageDistance:Math.round(Math.abs(imageX-lab.mirrorX)),objectHeightFromTable:Math.round(lab.table
+Y-lab.objectY),showDistance:lab.showDistance,showRay:lab.showRay,showProbeObject:lab.showProbeObject,showSymmetryLine:lab.
+showSymmetryLine,predictionMode:lab.predictionMode,promptOverlay:lab.promptOverlay,currentStageIndex}}
+  mirror_scripts.js:41:async function requestOpeningTutorMessage(){try{const response=await fetch(`${API_BASE}/api/tutor`,
+{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPE
+NING__",labState:getLabState(),dialogueHistory:[],roadmap:inquiryRoadmap,currentStageIndex:0})});const data=await response
+.json();if(data.ok&&data.reply){addTutorMessage(data.reply);applyBackendUpdate(data)}else addTutorMessage("你先观察一下镜子里的像。它看起
+来在哪里？")}catch{addTutorMessage("你先观察一下镜子里的像。它看起来在哪里？")}}async function sendStudentMessage(){const input=document.getElement
+ById("student-input"),btn=document.getElementById("send-btn"),text=input.value.trim();if(!text)return;addStudentMessage(te
+xt);input.value="";btn.disabled=true;btn.textContent="等待";try{const response=await fetch(`${API_BASE}/api/tutor`,{method:"
+POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:SESSION_ID,studentMessage:text,labState:g
+etLabState(),dialogueHistory,roadmap:inquiryRoadmap,currentStageIndex})});const data=await response.json();console.log("AI
+ tutor response:",data);if(!response.ok||!data.ok){addTutorMessage(data.fallback?.reply||"我暂时连接不上导师服务。");return}addTutorMe
+ssage(data.reply);applyBackendUpdate(data);if(data.stageProgress?.evidence)addLogEntry("系统",`阶段判断：${data.stageProgress.evi
+dence}`)}catch(e){console.error(e);addTutorMessage("我暂时连接不上后端服务。请确认后端已经运行在 http://localhost:3000。")}finally{btn.disabled=f
+alse;btn.textContent="发送"}}function applyBackendUpdate(data){
+  mirror_scripts.js:42:  if(data.stageProgress){
+> mirror_scripts.js:43:    if(data.stageProgress.shouldAdvance){
+> mirror_scripts.js:44:      currentStageIndex=Number(data.stageProgress.nextStageIndex??currentStageIndex);
+> mirror_scripts.js:45:      currentStageIndex=Math.max(0,Math.min(currentStageIndex,inquiryRoadmap.length-1));
+  mirror_scripts.js:46:      persistRoadmap();
+  mirror_scripts.js:47:      renderRoadmap();
+  mirror_scripts.js:48:      addLogEntry("系统",`阶段推进：${data.stageProgress.evidence||"学生已完成当前阶段并形成结论。"}`);
+  mirror_scripts.js:49:    }else if(data.stageProgress.evidence){
+  mirror_scripts.js:50:      addLogEntry("系统",`阶段保持：${data.stageProgress.evidence}`);
+  mirror_scripts.js:51:    }
+  mirror_scripts.js:52:  }
+  mirror_scripts.js:462:}
+  mirror_scripts.js:463:
+  mirror_scripts.js:464:function forceCanonicalRoute(){
+  mirror_scripts.js:465:  window.inquiryRoadmap = readCanonicalRoadmap();
+> mirror_scripts.js:466:  window.currentStageIndex = Math.max(0, Math.min(Number(localStorage.getItem(window.ROUTE_KEYS.st
+age)||"0")||0, window.inquiryRoadmap.length-1));
+  mirror_scripts.js:467:  localStorage.setItem(window.ROUTE_KEYS.stage, String(window.currentStageIndex));
+  mirror_scripts.js:468:  return window.inquiryRoadmap;
+  mirror_scripts.js:469:}
+  mirror_scripts.js:470:
+  mirror_scripts.js:471:function stageNameForDisplay(s,i){
+  mirror_scripts.js:472:  return s.pedagogicalMove || s.mechanismReference || s.title || s.stageName || `步骤 ${i+1}`;
+  mirror_scripts.js:473:}
+  mirror_scripts.js:628:
+  mirror_scripts.js:629:/* override right sidebar to avoid covering chat */
+  mirror_scripts.js:630:renderRoadmap=function(){
+  mirror_scripts.js:631:  window.inquiryRoadmap=labGetSavedRoute();
+> mirror_scripts.js:632:  window.currentStageIndex=Math.max(0,Math.min(Number(localStorage.getItem("currentStageIndex")||w
+indow.currentStageIndex||0)||0,window.inquiryRoadmap.length-1));
+  mirror_scripts.js:633:  const panel=document.getElementById("roadmap-panel");
+  mirror_scripts.js:634:  if(!panel)return;
+  mirror_scripts.js:635:  panel.innerHTML=`<div style="font-weight:800;color:#e0f2fe;margin-bottom:8px;">科学思维训练路线</div>
+  mirror_scripts.js:636:  <div style="color:#94a3b8;margin-bottom:8px;font-size:12px;">当前实验使用首页保存的同一条路线。完整内容请点右上角“查看 / 修改路
+线”。</div>`+
+  mirror_scripts.js:637:  window.inquiryRoadmap.map((s,i)=>{
+  mirror_scripts.js:638:    const cls=i<window.currentStageIndex?"roadmap-done":i===window.currentStageIndex?"roadmap-curr
+ent":"roadmap-future";
+  mirror_scripts.js:639:    const mark=i<window.currentStageIndex?"✓":i===window.currentStageIndex?"→":"○";
+  mirror_scripts.js:701:
+  mirror_scripts.js:702:/* tutor requests always use saved route */
+  mirror_scripts.js:703:requestOpeningTutorMessage=async function(){
+  mirror_scripts.js:704:  window.inquiryRoadmap=labGetSavedRoute();
+> mirror_scripts.js:705:  window.currentStageIndex=0;
+  mirror_scripts.js:706:  localStorage.setItem("currentStageIndex","0");
+  mirror_scripts.js:707:  renderRoadmap();
+  mirror_scripts.js:708:  try{
+  mirror_scripts.js:709:    const response=await fetch(`${API_BASE}/api/tutor`,{
+  mirror_scripts.js:710:      method:"POST",
+  mirror_scripts.js:711:      headers:{"Content-Type":"application/json"},
+  mirror_scripts.js:712:      body:JSON.stringify({sessionId:SESSION_ID,studentMessage:"__OPENING__",labState:getLabState(
+),dialogueHistory:[],roadmap:window.inquiryRoadmap,currentStageIndex:0})
+  mirror_scripts.js:998:
+  mirror_scripts.js:999:  // Final override: tutor calls now receive concept strategy + material config.
+  mirror_scripts.js:1000:  requestOpeningTutorMessage = async function(){
+  mirror_scripts.js:1001:    window.inquiryRoadmap = typeof labGetSavedRoute === "function" ? labGetSavedRoute() : (window
+.inquiryRoadmap || []);
+> mirror_scripts.js:1002:    window.currentStageIndex = 0;
+  mirror_scripts.js:1003:    localStorage.setItem("currentStageIndex","0");
+  mirror_scripts.js:1004:    if(typeof renderRoadmap === "function") renderRoadmap();
+  mirror_scripts.js:1005:    try{
+  mirror_scripts.js:1006:      const response = await fetch(`${API_BASE}/api/tutor`,{
+  mirror_scripts.js:1007:        method:"POST",
+  mirror_scripts.js:1008:        headers:{"Content-Type":"application/json"},
+  mirror_scripts.js:1009:        body:JSON.stringify(tutorPayloadBase("__OPENING__", []))
+  mirror_scripts.js:1993:
+  mirror_scripts.js:1994:  requestOpeningTutorMessage = async function(){
+  mirror_scripts.js:1995:    window.__labSessionStatus = "in_progress";
+  mirror_scripts.js:1996:    window.inquiryRoadmap = lgRoute();
+> mirror_scripts.js:1997:    window.currentStageIndex = 0;
+  mirror_scripts.js:1998:    localStorage.setItem("currentStageIndex", "0");
+  mirror_scripts.js:1999:    if(typeof renderRoadmap === "function") renderRoadmap();
+  mirror_scripts.js:2000:    try{
+  mirror_scripts.js:2001:      const response = await fetch(`${API_BASE}/api/tutor`,{
+  mirror_scripts.js:2002:        method:"POST",
+  mirror_scripts.js:2003:        headers:{"Content-Type":"application/json"},
+  mirror_scripts.js:2004:        body:JSON.stringify(lgPayload("__OPENING__", []))
+  mirror_scripts.js:2572:    const completedIndex = route.length;
+  mirror_scripts.js:2573:    window.__labExperimentCompleted = true;
+  mirror_scripts.js:2574:    window.__labSessionStatus = "completed";
+  mirror_scripts.js:2575:    window.__latestExperimentReport = fcReport(data) || window.__latestExperimentReport || null;
+> mirror_scripts.js:2576:    window.currentStageIndex = completedIndex;
+> mirror_scripts.js:2577:    try { currentStageIndex = completedIndex; } catch(e) {}
+  mirror_scripts.js:2578:    try { localStorage.setItem("currentStageIndex", String(completedIndex)); } catch(e) {}
+  mirror_scripts.js:2579:
+  mirror_scripts.js:2580:    const input = document.getElementById("student-input");
+  mirror_scripts.js:2581:    const btn = document.getElementById("send-btn");
+  mirror_scripts.js:2582:    if(input){
+  mirror_scripts.js:2583:      input.placeholder = "实验已完成，可以查看实验报告或重新开始。";
+  mirror_scripts.js:2584:      input.disabled = true;
+
+
+

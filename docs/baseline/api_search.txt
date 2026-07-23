@@ -1,0 +1,21 @@
+﻿C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:1795: app.get("/api/health", (_req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2660: app.post("/api/create-lab", async (_req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2680: app.post("/api/extract-core-concepts", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2780: app.post("/api/design-task-relationships", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:2999: app.post("/api/design-concept-tasks", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3215: app.post("/api/generate-concept-materials", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3360: app.post("/api/create-concept-strategy", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3799: app.post("/api/create-inquiry-plan", handleCreateInquiryPlan);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3800: app.post("/api/generate-inquiry-roadmap", handleCreateInquiryPlan);
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3802: app.post("/api/roadmap-to-text", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:3811: app.post("/api/text-to-roadmap", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:5998: app.post("/api/tutor", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6069: app.post("/api/sessions/:sessionId/interventions", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6078: app.delete("/api/sessions/:sessionId/interventions/current", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6083: app.post("/api/sessions/:sessionId/route-revisions", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6092: app.get("/api/sessions/:sessionId/control", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6096: app.delete("/api/sessions/:sessionId/control", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6101: app.post("/api/log", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6107: app.get("/api/logs/:sessionId", (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\server.js:6120: app.post("/api/tutor-graph-test", async (req, res) => {
+C:\Users\94704\Desktop\组会汇报\科学思维实验室研发\MVP实验\mirror_v1\services\legacyTutorLogic.js:12: throw new Error("Legacy tutor logic has not been registered. Make sure server.js calls setLegacyTutorLogic before handling /api/tutor.");

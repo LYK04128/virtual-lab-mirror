@@ -1,0 +1,81 @@
+﻿        physicsConsistency,
+        finalStudentMessage: studentMessage
+      });
+      experimentReport = await generateExperimentReportNode({
+        sessionId,
+        roadmap,
+        conceptStrategy,
+        rawConceptPackage,
+        learnerMemory: updatedLearnerMemory,
+        dialogueHistory,
+        labState,
+        tutorState,
+        finalEvaluation,
+        finalStudentMessage: studentMessage
+      });
+      experimentReport = {
+        ...(experimentReport || {}),
+        finalEvaluation
+      };
+      sessionStatusForResponse = "completed";
+      sessionStatuses.set(sessionId, "completed");
+      sessionReports.set(sessionId, experimentReport);
+      normalisedStageProgress.sessionStatus = "completed";
+      normalisedStageProgress.experimentCompleted = true;
+      normalisedStageProgress.reportGenerated = true;
+      cleanedReply = composeStudentFacingClosure({
+        evaluation: finalEvaluation,
+        report: experimentReport,
+        studentMessage,
+        dialogueHistory,
+        sessionLogs: sessionLogs.get(sessionId) || []
+      });
+    } else {
+      sessionStatuses.set(sessionId, sessionStatusForResponse);
+    }
+
+    const replyReferencedSceneUpdate = sceneUpdateFromReplyReferences(cleanedReply, stageForScene, labState);
+    const replyForGrounding = routeDecision.shouldGenerateReport ? cleanedReply : enforceOneQuestion(cleanedReply);
+    const groundedReply = groundReplyInTutorState(replyForGrounding, {
+      tutorState: {
+        ...tutorState,
+        learner: {
+          ...(tutorState.learner || {}),
+          memory: updatedLearnerMemory
+        }
+      },
+      sceneUpdate: { ...nextStageSceneUpdate, ...replyReferencedSceneUpdate, ...(decision.sceneUpdate || {}) }
+    });
+    const finalStudentReply = ensureStudentSafeReply({
+      reply: groundedReply.reply,
+      routeGuidanceForModel,
+      currentStage: stageForScene,
+      studentMessage
+    });
+
+    console.log("\n===== AI FINAL REPLY TO FRONTEND =====");
+    console.log(finalStudentReply);
+    console.log("=====================================\n");
+
+    const sceneUpdateBeforeNormalise = {
+      ...groundedReply.sceneUpdate,
+      ...(collectAllowedSceneUpdatesForStage(stageForScene).includes("showRay") && !labState.showRay && (stageNeedsRaySupport(stageForScene, finalStudentReply) || textNeedsRaySupport(finalStudentReply)) ? { showRay: true } : {})
+    };
+
+    const result = {
+      reply: finalStudentReply,
+      dialogueMove: decision.dialoguePlanning.primaryDialogueIntent || currentStage.dialogueMove,
+      thinkingGoal: decision.dialoguePlanning.nextTutorGoal || currentStage.thinkingGoal || "",
+      stageProgress: normalisedStageProgress,
+      sceneUpdate: normaliseSceneUpdate(sceneUpdateBeforeNormalise, collectAllowedSceneUpdatesForStage(stageForScene).length ? collectAllowedSceneUpdatesForStage(stageForScene) : (currentStage.allowedSceneUpdates || [])),
+      pedagogicalReason: decision.pedagogicalReason || decision.dialoguePlanning.whyThisIntent || "",
+      learnerMemory: updatedLearnerMemory,
+      stageAssessment: decision.stageAssessment,
+      dialoguePlanning: decision.dialoguePlanning,
+      sessionStatus: sessionStatusForResponse,
+      finalReportReady: Boolean(experimentReport),
+      exportReady: Boolean(experimentReport),
+      experimentReport,
+      report: experimentReport,
+      reportState: buildReportState({ report: experimentReport, sessionStatus: sessionStatusForResponse }),
+      finalEvaluation
