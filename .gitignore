@@ -1,3 +1,15 @@
-node_modules/ 
-.env 
-*.zip 
+data/concept-packages/**
+!data/concept-packages/README.md
+data/migration-input/
+data/migration-output/
+test-results/.env
+.env.*
+!.env.example
+node_modules/
+release/**/*.zip
+
+# Local environment and generated test output
+.env
+.env.*
+!.env.example
+test-results/

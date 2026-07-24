@@ -1,12 +1,16 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { projectRoot } from "./testPaths.mjs";
 
-export const packageRoot = path.resolve(new URL("../..", import.meta.url).pathname);
+export const packageRoot = projectRoot;
 
 export async function readFixture(relativePath) {
   const filePath = path.join(packageRoot, relativePath);
-  return JSON.parse(await fs.readFile(filePath, "utf8"));
+  const raw = await fs.readFile(filePath, "utf8");
+
+  // 兼容 Windows/PowerShell 生成的 UTF-8 BOM 文件
+  return JSON.parse(raw.replace(/^\uFEFF/, ""));
 }
 
 export async function tempStore(prefix = "virtual-lab-concepts-") {

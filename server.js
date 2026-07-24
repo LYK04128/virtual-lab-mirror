@@ -1,8 +1,9 @@
+import { registerConceptRevisionApi } from "./services/concepts/conceptApi.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import OpenAI from "openai";
-import path from "path";
+import path from "node:path";
 import { fileURLToPath } from "url";
 import { buildTutorState } from "./tutor_state.js";
 import { invokeTutorGraph } from "./graph/index.js";
@@ -6135,6 +6136,10 @@ app.post("/api/tutor-graph-test", async (req, res) => {
       error: error.message || "Tutor graph test failed"
     });
   }
+});
+
+registerConceptRevisionApi(app, {
+  rootDir: path.resolve(process.cwd(), "data", "concept-packages")
 });
 
 app.use("/api", (req, res) => {

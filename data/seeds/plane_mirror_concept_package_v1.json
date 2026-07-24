@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.0.0",
+  "conceptPackageId": "plane_mirror_concepts",
+  "experimentId": "plane_mirror",
+  "version": 1,
+  "parentVersion": null,
+  "status": "published",
+  "concepts": [
+    {
+      "conceptId": "concept_equal_distance",
+      "name": "物像等距",
+      "definition": "平面镜成像时，像到镜面的距离与物体到镜面的距离相等。",
+      "learningGoal": "学生能够通过改变物体位置并完成多组测量，比较物距和像距，归纳物像等距规律。",
+      "commonMisconceptions": [],
+      "observableEvidence": [
+        {
+          "evidenceId": "evidence_concept_equal_distance_1",
+          "description": "学生通过实验操作、观察和解释提供支持该概念的证据。",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [],
+          "relatedMaterialIds": [],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [],
+      "relatedOperationIds": [],
+      "relatedConceptIds": [],
+      "sourceTaskIds": [],
+      "status": "active"
+    },
+    {
+      "conceptId": "concept_equal_size",
+      "name": "物像等大",
+      "definition": "平面镜所成像的大小与物体的大小相等。",
+      "learningGoal": "学生能够通过比较物体与像的大小，说明平面镜所成的像与物体等大。",
+      "commonMisconceptions": [],
+      "observableEvidence": [
+        {
+          "evidenceId": "evidence_concept_equal_size_1",
+          "description": "学生通过实验操作、观察和解释提供支持该概念的证据。",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [],
+          "relatedMaterialIds": [],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [],
+      "relatedOperationIds": [],
+      "relatedConceptIds": [],
+      "sourceTaskIds": [],
+      "status": "active"
+    },
+    {
+      "conceptId": "concept_symmetric_position",
+      "name": "物像关于镜面对称",
+      "definition": "平面镜中的像与物体关于镜面对称。",
+      "learningGoal": "学生能够结合物像等距、等大和位置变化，说明物体与像关于镜面对称。",
+      "commonMisconceptions": [],
+      "observableEvidence": [
+        {
+          "evidenceId": "evidence_concept_symmetric_position_1",
+          "description": "学生通过实验操作、观察和解释提供支持该概念的证据。",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [],
+          "relatedMaterialIds": [],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [],
+      "relatedOperationIds": [],
+      "relatedConceptIds": [],
+      "sourceTaskIds": [],
+      "status": "active"
+    },
+    {
+      "conceptId": "concept_virtual_image",
+      "name": "平面镜成虚像",
+      "definition": "物体发出的光经平面镜反射后进入眼睛，人眼沿反射光线反向判断像的位置；镜后没有真实光线会聚。",
+      "learningGoal": "学生能够结合白纸实验和反射光路，说明平面镜所成的像是虚像。",
+      "commonMisconceptions": [],
+      "observableEvidence": [
+        {
+          "evidenceId": "evidence_concept_virtual_image_1",
+          "description": "学生通过实验操作、观察和解释提供支持该概念的证据。",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [],
+          "relatedMaterialIds": [],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [],
+      "relatedOperationIds": [],
+      "relatedConceptIds": [],
+      "sourceTaskIds": [],
+      "status": "active"
+    }
+  ],
+  "requiredConceptIds": [
+    "concept_equal_distance",
+    "concept_equal_size",
+    "concept_symmetric_position",
+    "concept_virtual_image"
+  ],
+  "createdBy": {
+    "actorType": "system",
+    "actorId": "legacy_concept_migration_cli"
+  },
+  "createdAt": "2026-07-24T08:30:26.063Z",
+  "validatedAt": "2026-07-24T08:30:26.063Z",
+  "publishedAt": "2026-07-24T08:30:26.063Z",
+  "notes": "由旧版核心概念数据迁移生成；原数据未被覆盖。",
+  "metadata": {
+    "sourceFormat": "legacy_core_concept_package",
+    "migratedAt": "2026-07-24T08:30:26.063Z",
+    "sourceFile": "plane_mirror_legacy_concepts.json"
+  }
+}
