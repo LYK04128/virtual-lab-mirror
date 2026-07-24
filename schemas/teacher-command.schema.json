@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/teacher-command.schema.json",
+  "title": "Teacher Collaboration Command",
+  "description": "教师在实验前或实验中发出的结构化、可审计命令。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "commandId",
+    "sessionId",
+    "experimentId",
+    "type",
+    "payload",
+    "reason",
+    "scope",
+    "createdBy",
+    "createdAt",
+    "status"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "commandId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "experimentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "type": {
+      "enum": [
+        "suggest_tutor_focus",
+        "open_material",
+        "close_material",
+        "repeat_verification",
+        "confirm_mastery",
+        "insert_micro_stage",
+        "modify_future_route",
+        "pause_session",
+        "resume_session"
+      ]
+    },
+    "targetStageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 1200
+    },
+    "scope": {
+      "enum": [
+        "next_turn",
+        "current_stage",
+        "future_route",
+        "current_session"
+      ]
+    },
+    "createdBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "const": "teacher"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "validated",
+        "applied",
+        "rejected",
+        "cancelled"
+      ]
+    },
+    "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "appliedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "success": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "auditEventId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        }
+      }
+    },
+    "rejectionReason": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "suggest_tutor_focus"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targetStageId"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instruction",
+              "guidanceMode",
+              "turnLimit"
+            ],
+            "properties": {
+              "instruction": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 1200
+              },
+              "guidanceMode": {
+                "enum": [
+                  "emphasize_evidence",
+                  "reduce_hinting",
+                  "increase_scaffolding",
+                  "ask_open_question",
+                  "request_explanation"
+                ]
+              },
+              "turnLimit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "open_material",
+              "close_material"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targetStageId"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "materialId",
+              "materialScope"
+            ],
+            "properties": {
+              "materialId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              },
+              "materialScope": {
+                "enum": [
+                  "current_turn",
+                  "current_stage",
+                  "until_teacher_closes"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "repeat_verification"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targetStageId"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "phenomenonDescription",
+              "requiredOperationIds",
+              "requiredMaterialIds"
+            ],
+            "properties": {
+              "phenomenonDescription": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 1000
+              },
+              "requiredOperationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "requiredMaterialIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "confirm_mastery"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targetStageId"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "masterySummary",
+              "evidenceRefs"
+            ],
+            "properties": {
+              "masterySummary": {
+                "type": "string",
+                "minLength": 6,
+                "maxLength": 1200
+              },
+              "evidenceRefs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "insert_micro_stage"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "targetStageId"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "microStage"
+            ],
+            "properties": {
+              "microStage": {
+                "$ref": "micro-stage.schema.json"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "modify_future_route"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "revisionId"
+            ],
+            "properties": {
+              "revisionId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "pause_session",
+              "resume_session"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "note"
+            ],
+            "properties": {
+              "note": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 800
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "validated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validatedAt"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "applied"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validatedAt",
+          "appliedAt",
+          "outcome"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rejectionReason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "experimentId": {
+            "const": "plane_mirror"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "materialId": {
+                "enum": [
+                  "plane_mirror",
+                  "front_object",
+                  "manual_ab_distance_tool",
+                  "paper_or_probe_object",
+                  "material_paper",
+                  "material_ruler",
+                  "material_alt_object",
+                  "material_probe_candle",
+                  "material_symmetry",
+                  "material_ray"
+                ]
+              },
+              "requiredMaterialIds": {
+                "items": {
+                  "enum": [
+                    "plane_mirror",
+                    "front_object",
+                    "manual_ab_distance_tool",
+                    "paper_or_probe_object",
+                    "material_paper",
+                    "material_ruler",
+                    "material_alt_object",
+                    "material_probe_candle",
+                    "material_symmetry",
+                    "material_ray"
+                  ]
+                }
+              },
+              "requiredOperationIds": {
+                "items": {
+                  "enum": [
+                    "observe_image_location",
+                    "state_prediction",
+                    "move_real_object",
+                    "compare_prediction_with_observation",
+                    "inspect_object_image_sides",
+                    "use_symmetry_support",
+                    "manual_measure_object_distance",
+                    "manual_measure_image_distance",
+                    "compare_distance_readings",
+                    "use_probe_or_paper",
+                    "report_paper_observation",
+                    "inspect_reflected_ray_path",
+                    "explain_backward_extension",
+                    "connect_evidence_to_conclusion",
+                    "reflect_on_prediction",
+                    "transfer_to_new_position"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-runtimeConstraints": [
+    "教师未发出命令时，系统行为必须与 v1.6.3.7 稳定基线一致。",
+    "命令不得直接包含或写入 shouldAdvance、currentStageCompleted、nextStageIndex、currentStageIndex。",
+    "confirm_mastery 只能产生显式教师授权，最终阶段提交仍由 SessionStageAuthority 完成。",
+    "modify_future_route 只能引用已通过验证的 route revision。"
+  ]
+}

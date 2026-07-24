@@ -1,0 +1,414 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/route-revision.schema.json",
+  "title": "Roadmap Revision",
+  "description": "教师对未来教学路线提交的版本化修订操作。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "revisionId",
+    "routeId",
+    "baseVersion",
+    "proposedVersion",
+    "operations",
+    "reason",
+    "protectionSnapshot",
+    "status",
+    "createdBy",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "revisionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "routeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "baseVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "proposedVersion": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "publishedVersion": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/revisionOperation"
+      },
+      "minItems": 1
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 2000
+    },
+    "protectionSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activeRouteVersion",
+        "currentStageId",
+        "completedStageIds",
+        "onlyFutureStages"
+      ],
+      "properties": {
+        "activeRouteVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currentStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "completedStageIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "onlyFutureStages": {
+          "const": true
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "validated",
+        "published",
+        "rejected",
+        "conflicted",
+        "cancelled"
+      ]
+    },
+    "validationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "errors",
+        "warnings",
+        "checkedAt"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checkedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "createdBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "ai",
+            "teacher",
+            "system"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rejectionReason": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "validated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validationResult",
+          "validatedAt"
+        ],
+        "properties": {
+          "validationResult": {
+            "properties": {
+              "valid": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validationResult",
+          "validatedAt",
+          "publishedAt",
+          "publishedVersion"
+        ],
+        "properties": {
+          "validationResult": {
+            "properties": {
+              "valid": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rejectionReason"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "revisionOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation"
+      ],
+      "properties": {
+        "operation": {
+          "enum": [
+            "add_stage",
+            "update_stage",
+            "remove_stage",
+            "reorder_future_stages",
+            "add_edge",
+            "remove_edge",
+            "set_final_stage"
+          ]
+        },
+        "targetStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "afterStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "stage": {
+          "$ref": "roadmap.schema.json#/$defs/stage"
+        },
+        "changes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        },
+        "orderedStageIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "edge": {
+          "$ref": "roadmap.schema.json#/$defs/edge"
+        },
+        "edgeId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "add_stage"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "afterStageId",
+              "stage",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "update_stage"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetStageId",
+              "changes",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "remove_stage"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetStageId",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "reorder_future_stages"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "orderedStageIds",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "add_edge"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "edge",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "remove_edge"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "edgeId",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "set_final_stage"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetStageId",
+              "reason"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "x-runtimeConstraints": [
+    "proposedVersion 必须等于 baseVersion + 1。",
+    "baseVersion 与 protectionSnapshot.activeRouteVersion 必须一致。",
+    "任何 operation 不得修改 completedStageIds 或删除 currentStageId。",
+    "update_stage 的 changes 不得包含阶段推进权威字段。",
+    "发布前必须验证引用完整性、顺序唯一性与路线无非法环。"
+  ]
+}

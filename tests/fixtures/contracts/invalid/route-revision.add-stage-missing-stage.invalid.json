@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "revisionId": "route_revision_002",
+  "routeId": "plane_mirror_route",
+  "baseVersion": 1,
+  "proposedVersion": 2,
+  "publishedVersion": 2,
+  "operations": [
+    {
+      "operation": "add_stage",
+      "afterStageId": "stage_measure",
+      "reason": "增加一次独立测量以确认学生能可靠获取证据"
+    }
+  ],
+  "reason": "教师发现学生第一次测量操作不稳定，需在未来路线中插入临时小阶段。",
+  "protectionSnapshot": {
+    "activeRouteVersion": 1,
+    "currentStageId": "stage_measure",
+    "completedStageIds": [
+      "stage_predict"
+    ],
+    "onlyFutureStages": true
+  },
+  "status": "published",
+  "validationResult": {
+    "valid": true,
+    "errors": [],
+    "warnings": [
+      "微阶段完成后恢复原路线"
+    ],
+    "checkedAt": "2026-07-23T11:50:00Z"
+  },
+  "createdBy": {
+    "actorType": "teacher",
+    "actorId": "teacher_001",
+    "displayName": "实验教师"
+  },
+  "createdAt": "2026-07-23T11:45:00Z",
+  "validatedAt": "2026-07-23T11:50:00Z",
+  "publishedAt": "2026-07-23T11:55:00Z"
+}

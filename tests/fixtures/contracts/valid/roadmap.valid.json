@@ -1,0 +1,374 @@
+{
+  "schemaVersion": "1.0.0",
+  "routeId": "plane_mirror_route",
+  "experimentId": "plane_mirror",
+  "version": 1,
+  "parentVersion": null,
+  "status": "published",
+  "conceptPackageRef": {
+    "conceptPackageId": "plane_mirror_concepts",
+    "version": 1
+  },
+  "stages": [
+    {
+      "stageId": "stage_predict",
+      "order": 0,
+      "title": "先预测，再观察变化",
+      "stageType": "prediction",
+      "teachingGoal": "学生先表达物体移动时像如何变化的预测，再通过实际拖动进行比较。",
+      "targetConceptIds": [
+        "concept_mirror_symmetry"
+      ],
+      "studentTask": {
+        "instruction": "先预测，再水平拖动物体并比较预测与观察。",
+        "requiredOperationIds": [
+          "state_prediction",
+          "move_real_object",
+          "compare_prediction_with_observation"
+        ],
+        "optionalOperationIds": [],
+        "operationPolicy": "all_required"
+      },
+      "tutorGoal": "用开放问题引导学生比较预测与实际观察，不直接给出规律。",
+      "requiredMaterialIds": [
+        "plane_mirror",
+        "front_object"
+      ],
+      "allowedSceneUpdates": [
+        "predictionMode",
+        "promptOverlay"
+      ],
+      "expectedEvidence": [
+        {
+          "evidenceId": "evidence_prediction_comparison",
+          "description": "学生说明预测与实际观察之间的相同或不同",
+          "evidenceType": "prediction_revision",
+          "sourceOperationIds": [
+            "state_prediction",
+            "move_real_object",
+            "compare_prediction_with_observation"
+          ],
+          "relatedMaterialIds": [
+            "front_object"
+          ],
+          "required": true
+        }
+      ],
+      "completionCondition": {
+        "policy": "all_required",
+        "requiredOperationIds": [
+          "state_prediction",
+          "move_real_object",
+          "compare_prediction_with_observation"
+        ],
+        "requiredEvidenceIds": [
+          "evidence_prediction_comparison"
+        ],
+        "studentExpression": {
+          "required": true,
+          "description": "学生用自己的话比较预测和观察。"
+        }
+      },
+      "fallbackStrategy": {
+        "strategyType": "ask_for_clarification",
+        "maxAttempts": 2,
+        "notes": "只追问当前观察，不提前显示对称线。"
+      },
+      "sourceTaskIds": [
+        "task_prediction"
+      ],
+      "studentVisible": {
+        "title": "先预测，再观察变化",
+        "instruction": "先说出你的想法，再拖动物体核对。",
+        "hideAssessmentCriteria": true
+      },
+      "metadata": {}
+    },
+    {
+      "stageId": "stage_measure",
+      "order": 1,
+      "title": "用两组读数比较距离",
+      "stageType": "measurement",
+      "teachingGoal": "学生通过两组手动测量数据比较物距与像距。",
+      "targetConceptIds": [
+        "concept_equal_distance"
+      ],
+      "studentTask": {
+        "instruction": "打开 A/B 距离尺，在两个物体位置分别读取并比较两侧距离。",
+        "requiredOperationIds": [
+          "move_real_object",
+          "manual_measure_object_distance",
+          "manual_measure_image_distance",
+          "compare_distance_readings"
+        ],
+        "optionalOperationIds": [],
+        "operationPolicy": "all_required"
+      },
+      "tutorGoal": "要求学生自己报告读数并从数据中归纳关系。",
+      "requiredMaterialIds": [
+        "plane_mirror",
+        "front_object",
+        "manual_ab_distance_tool"
+      ],
+      "allowedSceneUpdates": [
+        "showDistance",
+        "measurementMode",
+        "showRuler"
+      ],
+      "expectedEvidence": [
+        {
+          "evidenceId": "evidence_two_distance_sets",
+          "description": "学生报告至少两组物距与像距并进行比较",
+          "evidenceType": "measurement",
+          "sourceOperationIds": [
+            "manual_measure_object_distance",
+            "manual_measure_image_distance",
+            "compare_distance_readings"
+          ],
+          "relatedMaterialIds": [
+            "manual_ab_distance_tool"
+          ],
+          "required": true
+        }
+      ],
+      "completionCondition": {
+        "policy": "all_required",
+        "requiredOperationIds": [
+          "move_real_object",
+          "manual_measure_object_distance",
+          "manual_measure_image_distance",
+          "compare_distance_readings"
+        ],
+        "requiredEvidenceIds": [
+          "evidence_two_distance_sets"
+        ],
+        "studentExpression": {
+          "required": true,
+          "description": "学生根据两组读数说明物距与像距的关系。"
+        }
+      },
+      "fallbackStrategy": {
+        "strategyType": "repeat_operation",
+        "templateId": "repeat_measurement",
+        "maxAttempts": 2,
+        "notes": "不自动记录读数。"
+      },
+      "sourceTaskIds": [
+        "task_measure_distance"
+      ],
+      "studentVisible": {
+        "title": "用两组读数比较距离",
+        "instruction": "自己拖动 A、B 两端并把读数告诉导师。",
+        "hideAssessmentCriteria": true
+      },
+      "metadata": {}
+    },
+    {
+      "stageId": "stage_probe",
+      "order": 2,
+      "title": "用白纸检查像的性质",
+      "stageType": "probe",
+      "teachingGoal": "学生通过白纸实验判断像是否能在纸面形成清晰真实像。",
+      "targetConceptIds": [
+        "concept_virtual_image"
+      ],
+      "studentTask": {
+        "instruction": "把白纸移动到认为的像位置附近，观察纸面是否形成清晰真实像。",
+        "requiredOperationIds": [
+          "use_probe_or_paper",
+          "report_paper_observation"
+        ],
+        "optionalOperationIds": [],
+        "operationPolicy": "all_required"
+      },
+      "tutorGoal": "区分纸面覆盖画面与纸面承接真实像，不使用补空式提示。",
+      "requiredMaterialIds": [
+        "plane_mirror",
+        "front_object",
+        "paper_or_probe_object"
+      ],
+      "allowedSceneUpdates": [
+        "showProbeObject"
+      ],
+      "expectedEvidence": [
+        {
+          "evidenceId": "evidence_paper_no_real_image",
+          "description": "纸面没有形成清晰真实像",
+          "evidenceType": "observation",
+          "sourceOperationIds": [
+            "use_probe_or_paper",
+            "report_paper_observation"
+          ],
+          "relatedMaterialIds": [
+            "paper_or_probe_object"
+          ],
+          "required": true
+        }
+      ],
+      "completionCondition": {
+        "policy": "all_required",
+        "requiredOperationIds": [
+          "use_probe_or_paper",
+          "report_paper_observation"
+        ],
+        "requiredEvidenceIds": [
+          "evidence_paper_no_real_image"
+        ],
+        "studentExpression": {
+          "required": true,
+          "description": "学生区分看见像与纸面形成真实像。"
+        }
+      },
+      "fallbackStrategy": {
+        "strategyType": "repeat_operation",
+        "maxAttempts": 2,
+        "notes": "保持虚像标示可见，不把 UI 遮挡当作光学现象。"
+      },
+      "sourceTaskIds": [
+        "task_probe_image"
+      ],
+      "studentVisible": {
+        "title": "用白纸检查像的性质",
+        "instruction": "移动白纸并观察纸面。",
+        "hideAssessmentCriteria": true
+      },
+      "metadata": {}
+    },
+    {
+      "stageId": "stage_explain_mechanism",
+      "order": 3,
+      "title": "解释为什么看见镜后像",
+      "stageType": "mechanism_explanation",
+      "teachingGoal": "学生将反射光路、反向判断和前序实验人证据联系起来。",
+      "targetConceptIds": [
+        "concept_virtual_image",
+        "concept_equal_distance"
+      ],
+      "studentTask": {
+        "instruction": "观察光路提示，用自己的话说明光如何进入眼睛以及为什么觉得像在镜后。",
+        "requiredOperationIds": [
+          "inspect_reflected_ray_path",
+          "explain_backward_extension",
+          "connect_evidence_to_conclusion"
+        ],
+        "optionalOperationIds": [],
+        "operationPolicy": "all_required"
+      },
+      "tutorGoal": "在学生最终解释后进行简洁、实验依据充分的收束评价并生成报告。",
+      "requiredMaterialIds": [
+        "plane_mirror",
+        "front_object",
+        "material_ray"
+      ],
+      "allowedSceneUpdates": [
+        "showRay"
+      ],
+      "expectedEvidence": [
+        {
+          "evidenceId": "evidence_reflected_ray_path",
+          "description": "光从物体出发，经镜面反射后进入眼睛",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [
+            "inspect_reflected_ray_path"
+          ],
+          "relatedMaterialIds": [
+            "material_ray"
+          ],
+          "required": true
+        },
+        {
+          "evidenceId": "evidence_integrated_conclusion",
+          "description": "学生把测量、白纸和光路证据联系到虚像结论",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [
+            "explain_backward_extension",
+            "connect_evidence_to_conclusion"
+          ],
+          "relatedMaterialIds": [
+            "material_ray"
+          ],
+          "required": true
+        }
+      ],
+      "completionCondition": {
+        "policy": "all_required",
+        "requiredOperationIds": [
+          "inspect_reflected_ray_path",
+          "explain_backward_extension",
+          "connect_evidence_to_conclusion"
+        ],
+        "requiredEvidenceIds": [
+          "evidence_reflected_ray_path",
+          "evidence_integrated_conclusion"
+        ],
+        "studentExpression": {
+          "required": true,
+          "description": "学生形成完整但不要求重复全部实验的机制解释。"
+        }
+      },
+      "fallbackStrategy": {
+        "strategyType": "ask_for_clarification",
+        "maxAttempts": 2,
+        "notes": "旧阶段证据仅用于总结，不重新布置任务。"
+      },
+      "sourceTaskIds": [
+        "task_explain_image"
+      ],
+      "studentVisible": {
+        "title": "解释为什么看见镜后像",
+        "instruction": "按顺序说明光路与视觉判断。",
+        "hideAssessmentCriteria": true
+      },
+      "metadata": {}
+    }
+  ],
+  "edges": [
+    {
+      "edgeId": "edge_predict_measure",
+      "fromStageId": "stage_predict",
+      "toStageId": "stage_measure",
+      "relation": "evidence_support",
+      "reason": "移动观察需要进一步转化为距离证据",
+      "requiredOutputIds": [
+        "evidence_prediction_comparison"
+      ]
+    },
+    {
+      "edgeId": "edge_measure_probe",
+      "fromStageId": "stage_measure",
+      "toStageId": "stage_probe",
+      "relation": "sequential",
+      "reason": "距离关系完成后继续检查像的性质",
+      "requiredOutputIds": [
+        "evidence_two_distance_sets"
+      ]
+    },
+    {
+      "edgeId": "edge_probe_explain",
+      "fromStageId": "stage_probe",
+      "toStageId": "stage_explain_mechanism",
+      "relation": "evidence_support",
+      "reason": "白纸证据与光路解释共同支持虚像结论",
+      "requiredOutputIds": [
+        "evidence_paper_no_real_image"
+      ]
+    }
+  ],
+  "requiredConceptIds": [
+    "concept_mirror_symmetry",
+    "concept_equal_distance",
+    "concept_virtual_image"
+  ],
+  "finalStageId": "stage_explain_mechanism",
+  "createdBy": {
+    "actorType": "ai",
+    "actorId": "core_concept_generator"
+  },
+  "createdAt": "2026-07-23T11:00:00Z",
+  "validatedAt": "2026-07-23T11:10:00Z",
+  "publishedAt": "2026-07-23T11:15:00Z",
+  "notes": "结构化路线第一版，不改变 StableTutor 对话逻辑。",
+  "metadata": {
+    "baseline": "v1.6.3.7"
+  }
+}

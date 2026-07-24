@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "stageId": "micro_repeat_measurement_001",
+  "experimentId": "plane_mirror",
+  "templateId": "repeat_measurement",
+  "temporary": true,
+  "capabilityTarget": "measurement_reliability",
+  "reason": "学生第一次只完成了一组读数，需要通过新的物体位置检查测量可靠性。",
+  "insertedAfterStageId": "stage_measure",
+  "returnToStageId": "stage_probe",
+  "targetConceptIds": [
+    "concept_equal_distance"
+  ],
+  "studentTask": {
+    "instruction": "把物体移到一个新位置，再次读取物距和像距并比较。",
+    "requiredOperationIds": [
+      "rotate_mirror"
+    ]
+  },
+  "tutorGoal": "要求学生独立完成新一组测量，只在操作困难时提供最小支架。",
+  "requiredMaterialIds": [
+    "front_object",
+    "manual_ab_distance_tool"
+  ],
+  "allowedSceneUpdates": [
+    "showDistance",
+    "measurementMode",
+    "showRuler"
+  ],
+  "expectedEvidence": [
+    {
+      "evidenceId": "evidence_repeat_distance_set",
+      "description": "学生报告一组新的物距和像距并进行比较",
+      "evidenceType": "measurement",
+      "sourceOperationIds": [
+        "manual_measure_object_distance",
+        "manual_measure_image_distance",
+        "compare_distance_readings"
+      ],
+      "relatedMaterialIds": [
+        "manual_ab_distance_tool"
+      ],
+      "required": true
+    }
+  ],
+  "completionCondition": {
+    "policy": "all_required",
+    "requiredOperationIds": [
+      "move_real_object",
+      "manual_measure_object_distance",
+      "manual_measure_image_distance",
+      "compare_distance_readings"
+    ],
+    "requiredEvidenceIds": [
+      "evidence_repeat_distance_set"
+    ],
+    "studentExpression": {
+      "required": true,
+      "description": "学生说明新读数是否支持原有关系。"
+    }
+  },
+  "createdBy": {
+    "actorType": "teacher",
+    "actorId": "teacher_001",
+    "displayName": "实验教师"
+  },
+  "createdAt": "2026-07-23T11:30:00Z",
+  "lifecycle": {
+    "status": "validated",
+    "restoreOriginalRouteAfterCompletion": true
+  },
+  "metadata": {
+    "source": "teacher_control"
+  }
+}

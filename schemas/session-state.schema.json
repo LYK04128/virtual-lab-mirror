@@ -1,0 +1,773 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/session-state.schema.json",
+  "title": "Virtual Laboratory Session State",
+  "description": "未来 LangGraph State 与会话持久化使用的统一状态契约。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sessionId",
+    "experimentId",
+    "revision",
+    "status",
+    "routeState",
+    "learnerState",
+    "sceneState",
+    "teacherControlState",
+    "tutorState",
+    "reportState",
+    "auditTrail",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "experimentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "in_progress",
+        "paused",
+        "completed",
+        "cancelled"
+      ]
+    },
+    "routeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activeRouteId",
+        "activeVersion",
+        "currentStageId",
+        "currentStageIndex",
+        "completedStageIds",
+        "pendingRevisionIds"
+      ],
+      "properties": {
+        "activeRouteId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "activeVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "currentStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "currentStageIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completedStageIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "activeMicroStageId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "pendingRevisionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "learnerState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claims",
+        "evidence",
+        "operations",
+        "confusions"
+      ],
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/learnerEvidence"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operationEvent"
+          }
+        },
+        "confusions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/confusion"
+          }
+        }
+      }
+    },
+    "sceneState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "materials",
+        "activeSceneUpdates",
+        "updatedAt"
+      ],
+      "properties": {
+        "materials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/materialState"
+          }
+        },
+        "activeSceneUpdates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "teacherControlState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pendingCommandIds",
+        "activeInterventionIds"
+      ],
+      "properties": {
+        "pendingCommandIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "activeInterventionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "lastAppliedCommandId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        }
+      }
+    },
+    "tutorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stageProgress",
+        "stableTutorSnapshot"
+      ],
+      "properties": {
+        "stageProgress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "authority",
+            "shouldAdvance",
+            "currentStageCompleted",
+            "nextStageIndex",
+            "decisionTurnId"
+          ],
+          "properties": {
+            "authority": {
+              "enum": [
+                "stable_tutor",
+                "teacher_mastery_confirmation"
+              ]
+            },
+            "shouldAdvance": {
+              "type": "boolean"
+            },
+            "currentStageCompleted": {
+              "type": "boolean"
+            },
+            "nextStageIndex": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "decisionTurnId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+            },
+            "committed": {
+              "type": "boolean",
+              "default": false
+            },
+            "committedBy": {
+              "enum": [
+                "session_stage_authority"
+              ]
+            }
+          }
+        },
+        "stableTutorSnapshot": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "reportState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_ready",
+            "generating",
+            "ready",
+            "failed"
+          ]
+        },
+        "reportId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "ready"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reportId",
+              "generatedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    "auditTrail": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventId",
+          "eventType",
+          "actorType",
+          "at",
+          "payload"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "eventType": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "actorType": {
+            "enum": [
+              "student",
+              "teacher",
+              "tutor",
+              "system"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reportState": {
+            "properties": {
+              "status": {
+                "const": "ready"
+              }
+            },
+            "required": [
+              "reportId",
+              "generatedAt"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "experimentId": {
+            "const": "plane_mirror"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sceneState": {
+            "properties": {
+              "materials": {
+                "items": {
+                  "properties": {
+                    "materialId": {
+                      "enum": [
+                        "plane_mirror",
+                        "front_object",
+                        "manual_ab_distance_tool",
+                        "paper_or_probe_object",
+                        "material_paper",
+                        "material_ruler",
+                        "material_alt_object",
+                        "material_probe_candle",
+                        "material_symmetry",
+                        "material_ray"
+                      ]
+                    }
+                  }
+                }
+              },
+              "activeSceneUpdates": {
+                "items": {
+                  "enum": [
+                    "predictionMode",
+                    "promptOverlay",
+                    "showSymmetryLine",
+                    "showDistance",
+                    "measurementMode",
+                    "showRuler",
+                    "showProbeObject",
+                    "showRay"
+                  ]
+                }
+              }
+            }
+          },
+          "learnerState": {
+            "properties": {
+              "operations": {
+                "items": {
+                  "properties": {
+                    "operationId": {
+                      "enum": [
+                        "observe_image_location",
+                        "state_prediction",
+                        "move_real_object",
+                        "compare_prediction_with_observation",
+                        "inspect_object_image_sides",
+                        "use_symmetry_support",
+                        "manual_measure_object_distance",
+                        "manual_measure_image_distance",
+                        "compare_distance_readings",
+                        "use_probe_or_paper",
+                        "report_paper_observation",
+                        "inspect_reflected_ray_path",
+                        "explain_backward_extension",
+                        "connect_evidence_to_conclusion",
+                        "reflect_on_prediction",
+                        "transfer_to_new_position"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claimId",
+        "proposition",
+        "status",
+        "turnId",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "proposition": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "status": {
+          "enum": [
+            "active",
+            "corrected",
+            "superseded",
+            "resolved"
+          ]
+        },
+        "turnId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "correctedByClaimId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "corrected",
+                  "superseded"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "correctedByClaimId"
+            ]
+          }
+        }
+      ]
+    },
+    "learnerEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidenceId",
+        "stageId",
+        "type",
+        "description",
+        "source",
+        "at"
+      ],
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "stageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "type": {
+          "enum": [
+            "observation",
+            "measurement",
+            "comparison",
+            "explanation",
+            "teacher_confirmation"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "source": {
+          "enum": [
+            "student_message",
+            "frontend_event",
+            "teacher_command",
+            "system"
+          ]
+        },
+        "operationRef": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "operationEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationEventId",
+        "operationId",
+        "stageId",
+        "status",
+        "source",
+        "at"
+      ],
+      "properties": {
+        "operationEventId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "stageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "status": {
+          "enum": [
+            "started",
+            "completed",
+            "cancelled",
+            "invalid"
+          ]
+        },
+        "source": {
+          "enum": [
+            "student",
+            "teacher",
+            "tutor",
+            "system"
+          ]
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "confusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confusionId",
+        "description",
+        "status",
+        "openedAt"
+      ],
+      "properties": {
+        "confusionId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "status": {
+          "enum": [
+            "open",
+            "resolved"
+          ]
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resolutionEvidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "resolved"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "resolvedAt",
+              "resolutionEvidenceRefs"
+            ],
+            "properties": {
+              "resolutionEvidenceRefs": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "materialState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "materialId",
+        "open",
+        "source",
+        "scope",
+        "openedAt"
+      ],
+      "properties": {
+        "materialId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "route",
+            "tutor",
+            "teacher",
+            "system"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "current_turn",
+            "current_stage",
+            "current_session",
+            "until_teacher_closes"
+          ]
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "sourceRef": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        }
+      }
+    }
+  },
+  "x-runtimeConstraints": [
+    "routeState.currentStageId 必须对应 activeRouteId/activeVersion 中的阶段。",
+    "completedStageIds 不得包含 currentStageId，除非状态正处于提交事务中。",
+    "stageProgress 只能由 StableTutor 或显式 TeacherMasteryConfirmation 产生，并只能由 SessionStageAuthority 提交。",
+    "auditTrail 只追加，不覆盖历史记录。",
+    "completed 会话必须已生成 ready 报告，且临时器材由资源生命周期模块关闭。"
+  ]
+}

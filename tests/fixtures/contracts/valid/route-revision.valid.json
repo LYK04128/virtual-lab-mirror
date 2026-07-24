@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.0.0",
+  "revisionId": "route_revision_002",
+  "routeId": "plane_mirror_route",
+  "baseVersion": 1,
+  "proposedVersion": 2,
+  "publishedVersion": 2,
+  "operations": [
+    {
+      "operation": "add_stage",
+      "afterStageId": "stage_measure",
+      "stage": {
+        "stageId": "micro_repeat_measurement_001",
+        "targetConceptIds": [
+          "concept_equal_distance"
+        ],
+        "studentTask": {
+          "instruction": "把物体移到一个新位置，再次读取物距和像距并比较。",
+          "requiredOperationIds": [
+            "move_real_object",
+            "manual_measure_object_distance",
+            "manual_measure_image_distance",
+            "compare_distance_readings"
+          ],
+          "operationPolicy": "all_required"
+        },
+        "tutorGoal": "要求学生独立完成新一组测量，只在操作困难时提供最小支架。",
+        "requiredMaterialIds": [
+          "front_object",
+          "manual_ab_distance_tool"
+        ],
+        "allowedSceneUpdates": [
+          "showDistance",
+          "measurementMode",
+          "showRuler"
+        ],
+        "expectedEvidence": [
+          {
+            "evidenceId": "evidence_repeat_distance_set",
+            "description": "学生报告一组新的物距和像距并进行比较",
+            "evidenceType": "measurement",
+            "sourceOperationIds": [
+              "manual_measure_object_distance",
+              "manual_measure_image_distance",
+              "compare_distance_readings"
+            ],
+            "relatedMaterialIds": [
+              "manual_ab_distance_tool"
+            ],
+            "required": true
+          }
+        ],
+        "completionCondition": {
+          "policy": "all_required",
+          "requiredOperationIds": [
+            "move_real_object",
+            "manual_measure_object_distance",
+            "manual_measure_image_distance",
+            "compare_distance_readings"
+          ],
+          "requiredEvidenceIds": [
+            "evidence_repeat_distance_set"
+          ],
+          "studentExpression": {
+            "required": true,
+            "description": "学生说明新读数是否支持原有关系。"
+          }
+        },
+        "metadata": {
+          "temporary": true
+        },
+        "order": 2,
+        "title": "补充测量可靠性验证",
+        "stageType": "micro_stage",
+        "teachingGoal": "通过新位置的重复测量加强证据可靠性。",
+        "fallbackStrategy": {
+          "strategyType": "teacher_review",
+          "maxAttempts": 1,
+          "notes": "若仍无法操作，由教师查看。"
+        },
+        "sourceTaskIds": [],
+        "studentVisible": {
+          "title": "再测一次检查读数",
+          "instruction": "换一个位置重新完成测量。",
+          "hideAssessmentCriteria": true
+        }
+      },
+      "reason": "增加一次独立测量以确认学生能可靠获取证据"
+    }
+  ],
+  "reason": "教师发现学生第一次测量操作不稳定，需在未来路线中插入临时小阶段。",
+  "protectionSnapshot": {
+    "activeRouteVersion": 1,
+    "currentStageId": "stage_measure",
+    "completedStageIds": [
+      "stage_predict"
+    ],
+    "onlyFutureStages": true
+  },
+  "status": "published",
+  "validationResult": {
+    "valid": true,
+    "errors": [],
+    "warnings": [
+      "微阶段完成后恢复原路线"
+    ],
+    "checkedAt": "2026-07-23T11:50:00Z"
+  },
+  "createdBy": {
+    "actorType": "teacher",
+    "actorId": "teacher_001",
+    "displayName": "实验教师"
+  },
+  "createdAt": "2026-07-23T11:45:00Z",
+  "validatedAt": "2026-07-23T11:50:00Z",
+  "publishedAt": "2026-07-23T11:55:00Z"
+}

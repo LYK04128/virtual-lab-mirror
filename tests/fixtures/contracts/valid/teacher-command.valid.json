@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "commandId": "teacher_cmd_open_ruler_001",
+  "sessionId": "session_plane_mirror_001",
+  "experimentId": "plane_mirror",
+  "type": "open_material",
+  "targetStageId": "stage_measure",
+  "payload": {
+    "materialId": "manual_ab_distance_tool",
+    "materialScope": "current_stage"
+  },
+  "reason": "学生第一次测量操作不到位，需要重新开放 A/B 距离尺。",
+  "scope": "current_stage",
+  "createdBy": {
+    "actorType": "teacher",
+    "actorId": "teacher_001",
+    "displayName": "实验教师"
+  },
+  "createdAt": "2026-07-23T11:40:00Z",
+  "status": "validated",
+  "validatedAt": "2026-07-23T11:40:05Z"
+}

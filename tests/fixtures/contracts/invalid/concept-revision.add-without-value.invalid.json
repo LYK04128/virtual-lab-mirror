@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "proposalId": "concept_revision_001",
+  "conceptPackageId": "plane_mirror_concepts",
+  "baseVersion": 1,
+  "newVersion": 2,
+  "revisionType": "clarify_definition",
+  "targetConceptIds": [
+    "concept_virtual_image"
+  ],
+  "teacherComment": "需要明确区分真实反射光与镜后反向延长线。",
+  "changes": [
+    {
+      "operation": "add_concept",
+      "reason": "增加概念但没有提供内容"
+    }
+  ],
+  "status": "published",
+  "validationResult": {
+    "valid": true,
+    "errors": [],
+    "warnings": []
+  },
+  "impactAnalysis": {
+    "affectedStageIds": [
+      "stage_explain_mechanism"
+    ],
+    "requiresRoadmapReview": true,
+    "summary": "最终解释阶段应使用新定义，正在运行的会话不自动更新。"
+  },
+  "createdBy": {
+    "actorType": "teacher",
+    "actorId": "teacher_001",
+    "displayName": "实验教师"
+  },
+  "createdAt": "2026-07-23T10:30:00Z",
+  "validatedAt": "2026-07-23T10:35:00Z",
+  "publishedAt": "2026-07-23T10:40:00Z"
+}

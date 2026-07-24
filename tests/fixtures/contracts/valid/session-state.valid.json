@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0.0",
+  "sessionId": "session_plane_mirror_001",
+  "experimentId": "plane_mirror",
+  "revision": 8,
+  "status": "in_progress",
+  "routeState": {
+    "activeRouteId": "plane_mirror_route",
+    "activeVersion": 1,
+    "currentStageId": "stage_measure",
+    "currentStageIndex": 1,
+    "completedStageIds": [
+      "stage_predict"
+    ],
+    "activeMicroStageId": null,
+    "pendingRevisionIds": []
+  },
+  "learnerState": {
+    "claims": [
+      {
+        "claimId": "claim_image_moves",
+        "proposition": "物体移动时像也随之移动",
+        "status": "active",
+        "turnId": "turn_006",
+        "evidenceRefs": [
+          "evidence_drag_observation"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "evidenceId": "evidence_drag_observation",
+        "stageId": "stage_predict",
+        "type": "observation",
+        "description": "学生实际拖动物体后观察到像随物体变化",
+        "source": "frontend_event",
+        "operationRef": "operation_drag_001",
+        "at": "2026-07-23T12:00:00Z"
+      }
+    ],
+    "operations": [
+      {
+        "operationEventId": "operation_drag_001",
+        "operationId": "move_real_object",
+        "stageId": "stage_predict",
+        "status": "completed",
+        "source": "student",
+        "details": {
+          "axis": "horizontal"
+        },
+        "at": "2026-07-23T11:59:58Z"
+      }
+    ],
+    "confusions": []
+  },
+  "sceneState": {
+    "materials": [
+      {
+        "materialId": "manual_ab_distance_tool",
+        "open": true,
+        "source": "route",
+        "scope": "current_stage",
+        "openedAt": "2026-07-23T12:01:00Z",
+        "expiresAt": null,
+        "sourceRef": "stage_measure"
+      }
+    ],
+    "activeSceneUpdates": [
+      "showDistance",
+      "measurementMode",
+      "showRuler"
+    ],
+    "updatedAt": "2026-07-23T12:01:00Z"
+  },
+  "teacherControlState": {
+    "pendingCommandIds": [],
+    "activeInterventionIds": [],
+    "lastAppliedCommandId": null
+  },
+  "tutorState": {
+    "stageProgress": {
+      "authority": "stable_tutor",
+      "shouldAdvance": false,
+      "currentStageCompleted": false,
+      "nextStageIndex": null,
+      "decisionTurnId": "turn_007",
+      "committed": false
+    },
+    "stableTutorSnapshot": {
+      "reply": "请完成两侧距离的手动读取，并把读数告诉我。"
+    }
+  },
+  "reportState": {
+    "status": "not_ready",
+    "reportId": null
+  },
+  "auditTrail": [
+    {
+      "eventId": "audit_stage_opened",
+      "eventType": "stage_opened",
+      "actorType": "system",
+      "at": "2026-07-23T12:01:00Z",
+      "payload": {
+        "stageId": "stage_measure"
+      }
+    }
+  ],
+  "createdAt": "2026-07-23T11:50:00Z",
+  "updatedAt": "2026-07-23T12:01:00Z"
+}

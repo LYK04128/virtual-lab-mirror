@@ -1,0 +1,717 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/roadmap.schema.json",
+  "title": "Structured Inquiry Roadmap",
+  "description": "可由教师审阅、修订和版本化发布的结构化教学路线。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "routeId",
+    "experimentId",
+    "version",
+    "status",
+    "conceptPackageRef",
+    "stages",
+    "edges",
+    "requiredConceptIds",
+    "finalStageId",
+    "createdBy",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "routeId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "experimentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parentVersion": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "default": null
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "validated",
+        "published",
+        "archived"
+      ]
+    },
+    "conceptPackageRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conceptPackageId",
+        "version"
+      ],
+      "properties": {
+        "conceptPackageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "minItems": 2,
+      "uniqueItems": true
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edge"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "requiredConceptIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "finalStageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "createdBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "ai",
+            "teacher",
+            "system"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {}
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validatedAt",
+          "publishedAt"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "version": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "parentVersion"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "experimentId": {
+            "const": "plane_mirror"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "stages": {
+            "items": {
+              "properties": {
+                "studentTask": {
+                  "properties": {
+                    "requiredOperationIds": {
+                      "items": {
+                        "$ref": "#/$defs/planeMirrorOperationId"
+                      }
+                    },
+                    "optionalOperationIds": {
+                      "items": {
+                        "$ref": "#/$defs/planeMirrorOperationId"
+                      }
+                    }
+                  }
+                },
+                "requiredMaterialIds": {
+                  "items": {
+                    "$ref": "#/$defs/planeMirrorMaterialId"
+                  }
+                },
+                "allowedSceneUpdates": {
+                  "items": {
+                    "$ref": "#/$defs/planeMirrorSceneUpdate"
+                  }
+                },
+                "expectedEvidence": {
+                  "items": {
+                    "properties": {
+                      "sourceOperationIds": {
+                        "items": {
+                          "$ref": "#/$defs/planeMirrorOperationId"
+                        }
+                      },
+                      "relatedMaterialIds": {
+                        "items": {
+                          "$ref": "#/$defs/planeMirrorMaterialId"
+                        }
+                      }
+                    }
+                  }
+                },
+                "completionCondition": {
+                  "properties": {
+                    "requiredOperationIds": {
+                      "items": {
+                        "$ref": "#/$defs/planeMirrorOperationId"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stageId",
+        "order",
+        "title",
+        "stageType",
+        "teachingGoal",
+        "targetConceptIds",
+        "studentTask",
+        "tutorGoal",
+        "requiredMaterialIds",
+        "allowedSceneUpdates",
+        "expectedEvidence",
+        "completionCondition"
+      ],
+      "properties": {
+        "stageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "stageType": {
+          "enum": [
+            "opening",
+            "prediction",
+            "observation",
+            "measurement",
+            "spatial_relation",
+            "probe",
+            "mechanism_explanation",
+            "reflection",
+            "transfer",
+            "micro_stage",
+            "summary"
+          ]
+        },
+        "teachingGoal": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1000
+        },
+        "targetConceptIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "studentTask": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instruction",
+            "requiredOperationIds",
+            "operationPolicy"
+          ],
+          "properties": {
+            "instruction": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 1200
+            },
+            "requiredOperationIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              },
+              "uniqueItems": true
+            },
+            "optionalOperationIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              },
+              "uniqueItems": true,
+              "default": []
+            },
+            "operationPolicy": {
+              "enum": [
+                "all_required",
+                "any_one",
+                "minimum_count"
+              ]
+            },
+            "minimumRequired": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "operationPolicy": {
+                    "const": "minimum_count"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "minimumRequired"
+                ]
+              }
+            }
+          ]
+        },
+        "tutorGoal": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 1000
+        },
+        "requiredMaterialIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "allowedSceneUpdates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "expectedEvidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidenceRequirement"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "completionCondition": {
+          "$ref": "#/$defs/completionCondition"
+        },
+        "fallbackStrategy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strategyType": {
+              "enum": [
+                "ask_for_clarification",
+                "repeat_operation",
+                "open_support",
+                "insert_micro_stage",
+                "teacher_review"
+              ]
+            },
+            "templateId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+            },
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 800
+            }
+          }
+        },
+        "sourceTaskIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "studentVisible": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "instruction": {
+              "type": "string",
+              "maxLength": 1200
+            },
+            "hideAssessmentCriteria": {
+              "const": true
+            }
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        }
+      }
+    },
+    "evidenceRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidenceId",
+        "description",
+        "evidenceType",
+        "required"
+      ],
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 800
+        },
+        "evidenceType": {
+          "enum": [
+            "observation",
+            "measurement",
+            "comparison",
+            "explanation",
+            "prediction_revision",
+            "transfer"
+          ]
+        },
+        "sourceOperationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "relatedMaterialIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "completionCondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "requiredOperationIds",
+        "requiredEvidenceIds",
+        "studentExpression"
+      ],
+      "properties": {
+        "policy": {
+          "enum": [
+            "all_required",
+            "minimum_evidence",
+            "teacher_confirmation_allowed"
+          ]
+        },
+        "requiredOperationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "requiredEvidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "minimumEvidenceCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "studentExpression": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required",
+            "description"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 800
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "policy": {
+                "const": "minimum_evidence"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "minimumEvidenceCount"
+            ]
+          }
+        }
+      ],
+      "anyOf": [
+        {
+          "properties": {
+            "requiredOperationIds": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "requiredEvidenceIds": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "studentExpression": {
+              "properties": {
+                "required": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edgeId",
+        "fromStageId",
+        "toStageId",
+        "relation",
+        "reason"
+      ],
+      "properties": {
+        "edgeId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "fromStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "toStageId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "relation": {
+          "enum": [
+            "sequential",
+            "evidence_support",
+            "conditional",
+            "remediation_return",
+            "teacher_inserted"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 800
+        },
+        "requiredOutputIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        }
+      }
+    },
+    "planeMirrorMaterialId": {
+      "enum": [
+        "plane_mirror",
+        "front_object",
+        "manual_ab_distance_tool",
+        "paper_or_probe_object",
+        "material_paper",
+        "material_ruler",
+        "material_alt_object",
+        "material_probe_candle",
+        "material_symmetry",
+        "material_ray"
+      ]
+    },
+    "planeMirrorOperationId": {
+      "enum": [
+        "observe_image_location",
+        "state_prediction",
+        "move_real_object",
+        "compare_prediction_with_observation",
+        "inspect_object_image_sides",
+        "use_symmetry_support",
+        "manual_measure_object_distance",
+        "manual_measure_image_distance",
+        "compare_distance_readings",
+        "use_probe_or_paper",
+        "report_paper_observation",
+        "inspect_reflected_ray_path",
+        "explain_backward_extension",
+        "connect_evidence_to_conclusion",
+        "reflect_on_prediction",
+        "transfer_to_new_position"
+      ]
+    },
+    "planeMirrorSceneUpdate": {
+      "enum": [
+        "predictionMode",
+        "promptOverlay",
+        "showSymmetryLine",
+        "showDistance",
+        "measurementMode",
+        "showRuler",
+        "showProbeObject",
+        "showRay"
+      ]
+    }
+  },
+  "x-runtimeConstraints": [
+    "stageId、edgeId 与 order 必须分别唯一。",
+    "所有 edge 引用的 stageId、finalStageId、targetConceptIds、requiredEvidenceIds 必须存在。",
+    "路线图必须无非法环路，remediation_return 边除外。",
+    "requiredMaterialIds 和 operationId 必须再次由 experiment Adapter 验证。",
+    "published 路线不得修改正在进行会话的已完成阶段。"
+  ]
+}

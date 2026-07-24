@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.0.0",
+  "fixtures": [
+    {
+      "file": "tests/fixtures/contracts/valid/concept-package.valid.json",
+      "schema": "schemas/concept-package.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/concept-revision.valid.json",
+      "schema": "schemas/concept-revision.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/micro-stage.valid.json",
+      "schema": "schemas/micro-stage.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/roadmap.valid.json",
+      "schema": "schemas/roadmap.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/route-revision.valid.json",
+      "schema": "schemas/route-revision.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/session-state.valid.json",
+      "schema": "schemas/session-state.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/valid/teacher-command.valid.json",
+      "schema": "schemas/teacher-command.schema.json",
+      "expected": "valid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-package.bad-status.invalid.json",
+      "schema": "schemas/concept-package.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-package.malformed-evidence.invalid.json",
+      "schema": "schemas/concept-package.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-package.missing-version.invalid.json",
+      "schema": "schemas/concept-package.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-revision.add-without-value.invalid.json",
+      "schema": "schemas/concept-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-revision.published-missing-version.invalid.json",
+      "schema": "schemas/concept-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/concept-revision.unsupported-type.invalid.json",
+      "schema": "schemas/concept-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/micro-stage.missing-return-stage.invalid.json",
+      "schema": "schemas/micro-stage.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/micro-stage.not-temporary.invalid.json",
+      "schema": "schemas/micro-stage.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/micro-stage.unsupported-operation.invalid.json",
+      "schema": "schemas/micro-stage.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/roadmap.missing-final-stage.invalid.json",
+      "schema": "schemas/roadmap.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/roadmap.unsupported-material.invalid.json",
+      "schema": "schemas/roadmap.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/roadmap.unsupported-operation.invalid.json",
+      "schema": "schemas/roadmap.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/roadmap.unsupported-scene-update.invalid.json",
+      "schema": "schemas/roadmap.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/route-revision.add-stage-missing-stage.invalid.json",
+      "schema": "schemas/route-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/route-revision.published-missing-fields.invalid.json",
+      "schema": "schemas/route-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/route-revision.unknown-operation.invalid.json",
+      "schema": "schemas/route-revision.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/session-state.bad-material-source.invalid.json",
+      "schema": "schemas/session-state.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/session-state.completed-without-report.invalid.json",
+      "schema": "schemas/session-state.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/session-state.invalid-stage-authority.invalid.json",
+      "schema": "schemas/session-state.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/session-state.negative-stage-index.invalid.json",
+      "schema": "schemas/session-state.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/teacher-command.forbidden-stage-field.invalid.json",
+      "schema": "schemas/teacher-command.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/teacher-command.open-material-missing-id.invalid.json",
+      "schema": "schemas/teacher-command.schema.json",
+      "expected": "invalid"
+    },
+    {
+      "file": "tests/fixtures/contracts/invalid/teacher-command.unknown-type.invalid.json",
+      "schema": "schemas/teacher-command.schema.json",
+      "expected": "invalid"
+    }
+  ]
+}

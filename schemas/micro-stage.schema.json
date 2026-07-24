@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/micro-stage.schema.json",
+  "title": "Teacher-Inserted Inquiry Micro Stage",
+  "description": "教师为补强科学探究能力而插入的临时教学小阶段。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "stageId",
+    "experimentId",
+    "templateId",
+    "temporary",
+    "capabilityTarget",
+    "reason",
+    "insertedAfterStageId",
+    "returnToStageId",
+    "targetConceptIds",
+    "studentTask",
+    "tutorGoal",
+    "requiredMaterialIds",
+    "allowedSceneUpdates",
+    "expectedEvidence",
+    "completionCondition",
+    "createdBy",
+    "createdAt",
+    "lifecycle"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "stageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "experimentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "templateId": {
+      "enum": [
+        "observe_before_explain",
+        "prediction_then_test",
+        "repeat_measurement",
+        "compare_evidence",
+        "claim_evidence_link",
+        "prediction_revision",
+        "transfer_challenge"
+      ]
+    },
+    "temporary": {
+      "const": true
+    },
+    "capabilityTarget": {
+      "enum": [
+        "scientific_observation",
+        "prediction_testing",
+        "measurement_reliability",
+        "data_comparison",
+        "evidence_based_reasoning",
+        "hypothesis_revision",
+        "transfer_application"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 1200
+    },
+    "insertedAfterStageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "returnToStageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "targetConceptIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "studentTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instruction",
+        "requiredOperationIds"
+      ],
+      "properties": {
+        "instruction": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200
+        },
+        "requiredOperationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "tutorGoal": {
+      "type": "string",
+      "minLength": 6,
+      "maxLength": 1000
+    },
+    "requiredMaterialIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+      },
+      "uniqueItems": true
+    },
+    "allowedSceneUpdates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_\\-]{2,127}$"
+      },
+      "uniqueItems": true
+    },
+    "expectedEvidence": {
+      "type": "array",
+      "items": {
+        "$ref": "roadmap.schema.json#/$defs/evidenceRequirement"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "completionCondition": {
+      "$ref": "roadmap.schema.json#/$defs/completionCondition"
+    },
+    "createdBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "ai",
+            "teacher",
+            "system"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "restoreOriginalRouteAfterCompletion"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "validated",
+            "active",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "restoreOriginalRouteAfterCompletion": {
+          "const": true
+        },
+        "activatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {}
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "experimentId": {
+            "const": "plane_mirror"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "studentTask": {
+            "properties": {
+              "requiredOperationIds": {
+                "items": {
+                  "enum": [
+                    "observe_image_location",
+                    "state_prediction",
+                    "move_real_object",
+                    "compare_prediction_with_observation",
+                    "inspect_object_image_sides",
+                    "use_symmetry_support",
+                    "manual_measure_object_distance",
+                    "manual_measure_image_distance",
+                    "compare_distance_readings",
+                    "use_probe_or_paper",
+                    "report_paper_observation",
+                    "inspect_reflected_ray_path",
+                    "explain_backward_extension",
+                    "connect_evidence_to_conclusion",
+                    "reflect_on_prediction",
+                    "transfer_to_new_position"
+                  ]
+                }
+              }
+            }
+          },
+          "requiredMaterialIds": {
+            "items": {
+              "enum": [
+                "plane_mirror",
+                "front_object",
+                "manual_ab_distance_tool",
+                "paper_or_probe_object",
+                "material_paper",
+                "material_ruler",
+                "material_alt_object",
+                "material_probe_candle",
+                "material_symmetry",
+                "material_ray"
+              ]
+            }
+          },
+          "allowedSceneUpdates": {
+            "items": {
+              "enum": [
+                "predictionMode",
+                "promptOverlay",
+                "showSymmetryLine",
+                "showDistance",
+                "measurementMode",
+                "showRuler",
+                "showProbeObject",
+                "showRay"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "properties": {
+              "status": {
+                "const": "active"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "lifecycle": {
+            "required": [
+              "activatedAt"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "lifecycle": {
+            "required": [
+              "activatedAt",
+              "completedAt"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "x-runtimeConstraints": [
+    "insertedAfterStageId 和 returnToStageId 必须存在于当前路线。",
+    "微阶段完成后必须返回原路线，不得成为新的永久阶段权威。",
+    "教师插入微阶段不得回写 StableTutor 的普通阶段判断结果。"
+  ]
+}

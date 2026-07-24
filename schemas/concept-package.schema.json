@@ -1,0 +1,413 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/concept-package.schema.json",
+  "title": "Virtual Laboratory Concept Package",
+  "description": "AI 生成并由教师版本化修订的核心概念包。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "conceptPackageId",
+    "experimentId",
+    "version",
+    "status",
+    "concepts",
+    "requiredConceptIds",
+    "createdBy",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "conceptPackageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "experimentId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parentVersion": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "default": null
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "validated",
+        "published",
+        "archived"
+      ]
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/concept"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "requiredConceptIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "createdBy": {
+      "$ref": "#/$defs/actor"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {}
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validatedAt",
+          "publishedAt"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "version": {
+            "minimum": 2
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "parentVersion"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "ai",
+            "teacher",
+            "system"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "misconception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "misconceptionId",
+        "statement"
+      ],
+      "properties": {
+        "misconceptionId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "correctionGoal": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidenceId",
+        "description",
+        "evidenceType"
+      ],
+      "properties": {
+        "evidenceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "evidenceType": {
+          "enum": [
+            "observation",
+            "measurement",
+            "comparison",
+            "explanation",
+            "prediction_revision",
+            "transfer"
+          ]
+        },
+        "sourceOperationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "relatedMaterialIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "required": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conceptId",
+        "name",
+        "definition",
+        "learningGoal",
+        "commonMisconceptions",
+        "observableEvidence"
+      ],
+      "properties": {
+        "conceptId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1200
+        },
+        "learningGoal": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 800
+        },
+        "commonMisconceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "misconceptionId",
+              "statement"
+            ],
+            "properties": {
+              "misconceptionId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 500
+              },
+              "correctionGoal": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 500
+              },
+              "severity": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            }
+          },
+          "uniqueItems": true
+        },
+        "observableEvidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "evidenceId",
+              "description",
+              "evidenceType"
+            ],
+            "properties": {
+              "evidenceId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 600
+              },
+              "evidenceType": {
+                "enum": [
+                  "observation",
+                  "measurement",
+                  "comparison",
+                  "explanation",
+                  "prediction_revision",
+                  "transfer"
+                ]
+              },
+              "sourceOperationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+                },
+                "uniqueItems": true,
+                "default": []
+              },
+              "relatedMaterialIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+                },
+                "uniqueItems": true,
+                "default": []
+              },
+              "required": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "relatedMaterialIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "relatedOperationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "relatedConceptIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "sourceTaskIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "status": {
+          "enum": [
+            "active",
+            "deprecated"
+          ],
+          "default": "active"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    }
+  },
+  "x-runtimeConstraints": [
+    "conceptId 在同一 concepts 数组中必须唯一。",
+    "requiredConceptIds 必须引用 concepts 中存在且状态为 active 的 conceptId。",
+    "relatedMaterialIds 与 relatedOperationIds 必须由实验 Adapter 验证。"
+  ]
+}

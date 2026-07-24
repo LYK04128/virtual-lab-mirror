@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-lab.local/schemas/concept-revision.schema.json",
+  "title": "Concept Revision Proposal",
+  "description": "教师对核心概念包提交的可审计修订建议。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "proposalId",
+    "conceptPackageId",
+    "baseVersion",
+    "revisionType",
+    "teacherComment",
+    "changes",
+    "status",
+    "createdBy",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "proposalId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "conceptPackageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+    },
+    "baseVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "newVersion": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "revisionType": {
+      "enum": [
+        "add_concept",
+        "remove_concept",
+        "merge_concepts",
+        "clarify_definition",
+        "adjust_learning_goal",
+        "add_misconception",
+        "remove_misconception",
+        "add_evidence",
+        "remove_evidence",
+        "change_material_binding",
+        "rewrite_wording",
+        "mixed"
+      ]
+    },
+    "targetConceptIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "teacherComment": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 2000
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      },
+      "minItems": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "validated",
+        "published",
+        "rejected",
+        "cancelled"
+      ]
+    },
+    "validationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "errors",
+        "warnings"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "impactAnalysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "affectedStageIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "uniqueItems": true
+        },
+        "requiresRoadmapReview": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500
+        }
+      }
+    },
+    "createdBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "enum": [
+            "ai",
+            "teacher",
+            "system"
+          ]
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rejectionReason": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "validated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "validationResult",
+          "validatedAt"
+        ],
+        "properties": {
+          "validationResult": {
+            "properties": {
+              "valid": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "published"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "newVersion",
+          "validationResult",
+          "validatedAt",
+          "publishedAt"
+        ],
+        "properties": {
+          "validationResult": {
+            "properties": {
+              "valid": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rejectionReason"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation"
+      ],
+      "properties": {
+        "operation": {
+          "enum": [
+            "add_concept",
+            "remove_concept",
+            "update_field",
+            "append_item",
+            "remove_item",
+            "merge_concepts"
+          ]
+        },
+        "targetConceptId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+        },
+        "sourceConceptIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_\\-]{2,127}$"
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/(name|definition|learningGoal|commonMisconceptions|observableEvidence|relatedMaterialIds|relatedOperationIds|relatedConceptIds|sourceTaskIds|status|notes)(/.*)?$"
+        },
+        "value": {},
+        "reason": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "add_concept"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "reason"
+            ],
+            "properties": {
+              "value": {
+                "$ref": "concept-package.schema.json#/$defs/concept"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "remove_concept"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetConceptId",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "enum": [
+                  "update_field",
+                  "append_item",
+                  "remove_item"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetConceptId",
+              "path",
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "merge_concepts"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sourceConceptIds",
+              "targetConceptId",
+              "value",
+              "reason"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "x-runtimeConstraints": [
+    "baseVersion 必须等于当前概念包版本。",
+    "newVersion 必须等于 baseVersion + 1。",
+    "targetConceptIds 与 changes 中引用的概念必须存在，add_concept 除外。",
+    "发布概念修订不得静默改变正在运行的实验路线。"
+  ]
+}

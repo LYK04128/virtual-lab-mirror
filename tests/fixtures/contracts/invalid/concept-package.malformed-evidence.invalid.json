@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "1.0.0",
+  "conceptPackageId": "plane_mirror_concepts",
+  "experimentId": "plane_mirror",
+  "version": 1,
+  "parentVersion": null,
+  "status": "published",
+  "concepts": [
+    {
+      "conceptId": "concept_equal_distance",
+      "name": "物像等距",
+      "definition": "平面镜成像时，物体到镜面的距离与像到镜面的距离相等。",
+      "learningGoal": "学生能够利用至少两组手动测量数据归纳物距与像距的关系。",
+      "commonMisconceptions": [
+        {
+          "misconceptionId": "misread_single_measurement",
+          "statement": "一次读数相近就足以证明普遍规律",
+          "correctionGoal": "通过改变物体位置并比较多组数据形成证据",
+          "severity": "medium"
+        }
+      ],
+      "observableEvidence": [
+        {
+          "description": "学生报告两组物距与像距并进行比较",
+          "evidenceType": "measurement",
+          "sourceOperationIds": [
+            "manual_measure_object_distance",
+            "manual_measure_image_distance",
+            "compare_distance_readings"
+          ],
+          "relatedMaterialIds": [
+            "manual_ab_distance_tool"
+          ],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [
+        "plane_mirror",
+        "front_object",
+        "manual_ab_distance_tool"
+      ],
+      "relatedOperationIds": [
+        "move_real_object",
+        "manual_measure_object_distance",
+        "manual_measure_image_distance",
+        "compare_distance_readings"
+      ],
+      "relatedConceptIds": [
+        "concept_mirror_symmetry"
+      ],
+      "sourceTaskIds": [
+        "task_measure_distance"
+      ],
+      "status": "active"
+    },
+    {
+      "conceptId": "concept_virtual_image",
+      "name": "平面镜虚像",
+      "definition": "平面镜后的像由反射光线的反向延长线确定，镜后没有真实光线会聚。",
+      "learningGoal": "学生能够结合白纸观察与光路解释说明平面镜所成的像是虚像。",
+      "commonMisconceptions": [
+        {
+          "misconceptionId": "misconception_real_light_behind",
+          "statement": "镜后存在真实光线并在那里形成像",
+          "correctionGoal": "区分真实反射光与反向延长线",
+          "severity": "high"
+        }
+      ],
+      "observableEvidence": [
+        {
+          "evidenceId": "evidence_paper_no_real_image",
+          "description": "白纸移动到像附近后纸面没有形成清晰真实像",
+          "evidenceType": "observation",
+          "sourceOperationIds": [
+            "use_probe_or_paper",
+            "report_paper_observation"
+          ],
+          "relatedMaterialIds": [
+            "paper_or_probe_object"
+          ],
+          "required": true
+        },
+        {
+          "evidenceId": "evidence_reflected_ray_path",
+          "description": "光从物体出发，经平面镜反射后进入眼睛",
+          "evidenceType": "explanation",
+          "sourceOperationIds": [
+            "inspect_reflected_ray_path",
+            "explain_backward_extension"
+          ],
+          "relatedMaterialIds": [
+            "material_ray"
+          ],
+          "required": true
+        }
+      ],
+      "relatedMaterialIds": [
+        "plane_mirror",
+        "front_object",
+        "paper_or_probe_object",
+        "material_ray"
+      ],
+      "relatedOperationIds": [
+        "use_probe_or_paper",
+        "report_paper_observation",
+        "inspect_reflected_ray_path",
+        "explain_backward_extension"
+      ],
+      "relatedConceptIds": [
+        "concept_equal_distance"
+      ],
+      "sourceTaskIds": [
+        "task_probe_image",
+        "task_explain_image"
+      ],
+      "status": "active"
+    }
+  ],
+  "requiredConceptIds": [
+    "concept_equal_distance",
+    "concept_virtual_image"
+  ],
+  "createdBy": {
+    "actorType": "ai",
+    "actorId": "core_concept_generator"
+  },
+  "createdAt": "2026-07-23T10:00:00Z",
+  "validatedAt": "2026-07-23T10:10:00Z",
+  "publishedAt": "2026-07-23T10:15:00Z",
+  "notes": "平面镜实验第一版结构化概念包",
+  "metadata": {
+    "baseline": "v1.6.3.7"
+  }
+}
